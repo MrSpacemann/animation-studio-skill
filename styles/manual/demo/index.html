@@ -1,0 +1,119 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#D9DAD5;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }</script>
+</head>
+<body><canvas id="c"></canvas>
+<script type="module">
+// Manual kit demo: a small appliance assembles itself, then its glass jar fills and pours. 16:9 and 1:1, 6.8 s.
+// Shows: flat two-tone fills, ink outlines and creases, clear glass with a fill inside, a label printed round the lid,
+// an exploded assembly with dashed guides, one accent colour, a camera that moves on each new line, captions placed
+// per format (16:9 right third; 1:1 above the drawing), palette and marks declared for check.mjs.
+//   node scripts/render.mjs styles/manual/demo/index.html --draft --out ~/animation-films/manual-demo/draft.mp4
+//   node scripts/render.mjs styles/manual/demo/index.html --draft --format 1x1 --out ~/animation-films/manual-demo/draft-1x1.mp4
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { defineFilm, filmFormat, ease, progress, clamp } from '/lib/film.js';
+import { createManualRenderer, createManual, MANUAL_PALETTE, throughGlass, aim, cameraPath, assembly } from '/lib/styles/manual.js';
+import { createCaptions, holdFor } from '/lib/captions.js';
+
+const FORMATS = { '16x9': { width: 1920, height: 1080 }, '1x1': { width: 1080, height: 1080 } };
+const FMT = filmFormat(FORMATS), SQUARE = FMT === '1x1';
+const { width: W, height: H } = FORMATS[FMT];
+const ACCENT = '#E8590C', ACCENT_SHADE = '#B8460A';
+const { paper, ...NEUTRALS } = MANUAL_PALETTE; // only the colours this film uses (no paper: nothing printed on paper here)
+const PALETTE = { ...NEUTRALS, accent: ACCENT, accentShade: ACCENT_SHADE, accentInGlass: throughGlass(ACCENT) };
+
+const renderer = createManualRenderer({ canvas: document.getElementById('c'), width: W, height: H });
+const M = createManual({ width: W, height: H, palette: PALETTE });
+const { P } = M;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(20, W / H, 0.1, 200);
+camera.setFocalLength(85); // a long lens: little distortion, like a product photograph
+
+// ---- the appliance (units: 1 ≈ 4 cm) ----
+const body = M.part(new RoundedBoxGeometry(2.6, 1.5, 1.8, 4, 0.14), M.flat(P.light), { edges: 40, hull: 0.014 });
+body.position.set(0, 0.75, 0); scene.add(body);
+const dial = new THREE.Group();
+const face = M.part(new THREE.CylinderGeometry(0.28, 0.28, 0.06, 48), M.flat(P.light), { hull: 0.01 }); face.rotation.x = Math.PI / 2; dial.add(face);
+const needle = M.part(new THREE.BoxGeometry(0.04, 0.2, 0.03), M.flat(P.ink, P.ink)); needle.position.set(0, 0.08, 0.05); dial.add(needle);
+dial.position.set(-0.75, 0.8, 0.94); scene.add(dial);
+const vents = new THREE.Group();
+for (let r = 0; r < 4; r++) { const v = M.part(new THREE.BoxGeometry(0.8, 0.012, 0.032), M.flat(P.ink, P.ink), { ink: M.INK_FINE }); v.position.set(0, 0, r * 0.12); vents.add(v); }
+vents.position.set(0.55, 1.505, -0.45); scene.add(vents);
+const spout = M.part(new THREE.CylinderGeometry(0.07, 0.07, 0.45, 20), M.flat(P.light), { hull: 0.01 });
+spout.rotation.x = Math.PI / 2; spout.position.set(0.75, 0.95, 1.1); scene.add(spout);
+// the glass jar on top, its lid labelled, the accent liquid inside
+const jar = new THREE.Group();
+jar.add(M.part(new THREE.CylinderGeometry(0.4, 0.4, 0.95, 40, 1, true), M.glass(), { hull: 0.012, clearGlass: true }));
+const fill = M.part(new THREE.CylinderGeometry(0.35, 0.35, 1, 40), M.flat(ACCENT, ACCENT_SHADE), { edges: 60, ink: M.INK_FINE });
+jar.add(fill);
+const lid = M.part(new THREE.CylinderGeometry(0.44, 0.44, 0.16, 40), M.flat(P.shade, P.greyShade), { hull: 0.012 }); lid.position.y = 0.55; jar.add(lid);
+const label = M.curvedLabel('WATER', { radius: 0.44, height: 0.16, arc: 1.8, facing: SQUARE ? 0 : -0.25, size: 0.62 });
+label.mesh.position.y = 0.55; jar.add(label.mesh);
+jar.position.set(-0.6, 1.98, -0.15); scene.add(jar);
+// the cup and the pour
+const cup = new THREE.Group();
+const wallM = M.flat(P.light); wallM.side = THREE.DoubleSide; // its inside shows through the open top
+const wall = M.part(new THREE.CylinderGeometry(0.26, 0.23, 0.46, 40, 1, true), wallM, { hull: 0.01 }); wall.position.y = 0.23; cup.add(wall);
+const cupFill = M.part(new THREE.CylinderGeometry(0.23, 0.22, 1, 40), M.flat(ACCENT, ACCENT_SHADE), { edges: 60, ink: M.INK_FINE });
+cup.add(cupFill);
+cup.position.set(0.75, 0, 1.45); scene.add(cup);
+const stream = M.part(new THREE.CylinderGeometry(0.03, 0.03, 1, 12), M.flat(ACCENT, ACCENT_SHADE), { ink: M.INK_FINE, edges: 40 });
+scene.add(stream);
+
+// ---- exploded assembly: short moves along each part's axis, dashed guides while they travel ----
+const build = assembly(scene, [
+  { obj: body, off: new THREE.Vector3(0, -0.8, 0), at: 0.15 },
+  { obj: vents, off: new THREE.Vector3(0, 0.8, 0), at: 0.45, noGuide: true },
+  { obj: dial, off: new THREE.Vector3(0, 0, 1.2), at: 0.75 },
+  { obj: spout, off: new THREE.Vector3(0, 0, 1.1), at: 1.05 },
+  { obj: jar, off: new THREE.Vector3(-1.3, 0, 0), at: 1.4 }, // from the side: waiting above, it sat under the 1:1 caption
+  { obj: cup, off: new THREE.Vector3(1.2, 0, 0), at: 1.75 },
+], M.inkLine(2, { opacity: 0.7, dashed: true }));
+
+// ---- captions: 16:9 in the right third (the drawing kept in the left 60 % by a view offset); 1:1 above the drawing ----
+const cap = createCaptions({ width: W, height: H, font: '"Archivo"', weight: 800, color: P.ink, accent: '#B8460A', shadow: false, fade: [0.06, 0],
+  ...(SQUARE ? { size: 66, x: 0.5, maxWidth: 0.86, y: 0.36, align: 'center' } : { size: 84, x: 0.825, maxWidth: 0.27, y: 0.47, align: 'left' }) });
+cap.el.style.fontStretch = '112%'; cap.el.style.lineHeight = '1.0';
+const LINE2 = 0.0 + holdFor(2) + 0.1;
+const CARDS = [{ text: 'Parts *first*.', start: -0.3, end: LINE2 }, { text: 'Then the pour.', start: LINE2, end: 7.2 }];
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const DIST = SQUARE ? 1.12 : 1; // the square picture is taller: step back so the drawing fits under the caption
+const far = (k) => k.map((key) => [key[0], key[2].clone().lerp(key[1], DIST), key[2], key[3]]);
+const KEYS = far([
+  [0.0, ...aim(V(0, 1.2, 0.4), V(0.35, 0.4, 1), 17.5)],
+  [LINE2 - 0.2, ...aim(V(0, 1.2, 0.4), V(0.35, 0.4, 1), 16.2), 'sineInOut'],
+  [LINE2 + 0.8, ...aim(V(0.2, 1.3, 0.6), V(-0.25, 0.3, 1), 12.5)],
+  [6.8, ...aim(V(0.2, 1.3, 0.6), V(-0.25, 0.3, 1), 11.8), 'sineInOut'],
+]);
+
+defineFilm({
+  formats: FORMATS, duration: 6.8, fps: 30,
+  palette: PALETTE, marks: CARDS.map((c) => Math.max(0, c.start)),
+  async setup() {
+    for (const [fam, url, d] of [['Archivo', '/lib/fonts/Archivo-Variable.ttf', { weight: '100 900', stretch: '62% 125%' }], ['IBM Plex Mono', '/lib/fonts/IBMPlexMono-Bold.ttf', { weight: '700' }]]) {
+      const f = new FontFace(fam, `url(${url})`, d); await f.load(); document.fonts.add(f);
+    }
+    label.refresh();
+  },
+  draw(t) {
+    build(t);
+    // the jar fills from LINE2, then pours into the cup
+    const lvl = clamp(0.04 + 0.8 * ease.power1InOut(progress(t, LINE2 + 0.3, LINE2 + 1.8)) - 0.25 * progress(t, LINE2 + 2.0, 6.6), 0.04, 0.9);
+    fill.visible = t >= LINE2 + 0.3;
+    fill.scale.set(1, lvl, 1); fill.position.y = -0.475 + lvl / 2;
+    const pouring = t >= LINE2 + 2.0;
+    stream.visible = pouring;
+    const cupLvl = clamp(0.03 + 0.38 * ease.power1InOut(progress(t, LINE2 + 2.1, 6.6)), 0.03, 0.41);
+    cupFill.scale.y = cupLvl; cupFill.position.y = 0.02 + cupLvl / 2;
+    { const top = 0.88, bot = 0.02 + cupLvl; stream.scale.y = Math.max(0.01, top - bot); stream.position.set(0.75, (top + bot) / 2, 1.45); }
+    needle.rotation.z = -Math.PI * 1.2 * ease.power3Out(progress(t, LINE2, LINE2 + 0.5));
+    cameraPath(camera, t, KEYS);
+    if (SQUARE) camera.setViewOffset(W, H, 0, -H * 0.19, W, H); else camera.setViewOffset(W, H, W * 0.21, 0, W, H);
+    renderer.render(scene, camera);
+    cap.show(t, CARDS);
+  },
+});
+</script></body></html>

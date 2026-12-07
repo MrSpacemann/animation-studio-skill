@@ -1,0 +1,36 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }</script>
+</head>
+<body><canvas id="c"></canvas>
+<script type="module">
+// Film: __NAME__ (__RECIPE__). Every frame is a pure function of t: see references/render.md.
+// One page draws every format the film needs (render.mjs --format <key>; check.mjs --format <key>).
+import { defineFilm, filmFormat, track, tween, spring, progress, stagger, rng, noise1, onTwos } from '/lib/film.js';
+import { createCaptions, holdFor } from '/lib/captions.js';
+
+const FORMATS = __FORMATS__;
+const FMT = filmFormat(FORMATS); // lay out per format: where the subject lives, where captions live
+const { width: W, height: H } = FORMATS[FMT];
+const canvas = document.getElementById('c');
+canvas.width = W; canvas.height = H;
+const ctx = canvas.getContext('2d');
+
+// The look card's exact colours (look.md): check.mjs verifies each renders exactly and names any it did not expect.
+const PALETTE = { ground: '#e9e2d3' };
+// The captions (beats.md), held for the owner's reading time; marks tell the tools where each line starts.
+const CARDS = [];
+
+defineFilm({
+  formats: FORMATS, duration: 6, fps: 30, palette: PALETTE, marks: CARDS.map((c) => Math.max(0, c.start)),
+  async setup() {
+    // Load fonts here (FontFace from /lib/fonts/ or the film's own folder), textures, models; precompute simulations.
+  },
+  draw(t) {
+    // Replace with the film: start from the kit demo in styles/<kit>/demo/ if you use a kit.
+    ctx.fillStyle = PALETTE.ground;
+    ctx.fillRect(0, 0, W, H);
+  },
+});
+</script></body></html>

@@ -1,0 +1,82 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+</head>
+<body><canvas id="c"></canvas>
+<script type="module">
+// Pixel kit demo: a bean seed sprouting, seen in a soil cross-section, one week in 6 s. 9:16.
+// Shows: fixed palette ramps, dithered sky, whole-pixel camera tilt, growth "on twos", a DAY counter,
+// and textbook labels with leader lines instead of captions.
+import { defineFilm, track, onTwos, rng, progress } from '/lib/film.js';
+import { createPixelCanvas, PALETTE as P } from '/lib/styles/pixel.js';
+
+const px = createPixelCanvas({ canvas: document.getElementById('c'), width: 1080, height: 1920, scale: 6 });
+const WORLD_H = 480, SURFACE = 250, SEED = { x: 90, y: 330 };
+const DAYS = 7, DUR = 6, DAY_LEN = 0.75;
+
+// Roots: a branching tree precomputed once (seeded), each segment with the growth time at which it appears.
+const roots = [];
+{
+  const r = rng(5);
+  const grow = (x, y, angle, len, born, depth) => {
+    if (depth > 5 || len < 3) return;
+    const x2 = x + Math.cos(angle) * len, y2 = y + Math.sin(angle) * len;
+    roots.push({ x, y, x2, y2, born, dur: 0.35 + len * 0.02 });
+    const next = born + 0.3 + r() * 0.2;
+    grow(x2, y2, angle + (r() - 0.5) * 0.6, len * (0.75 + r() * 0.15), next, depth + 1);
+    if (r() < 0.75) grow(x2, y2, angle + (r() < 0.5 ? -1 : 1) * (0.6 + r() * 0.5), len * 0.6, next + 0.1, depth + 1);
+  };
+  grow(SEED.x, SEED.y + 4, Math.PI / 2, 22, 0.9, 0);
+}
+// Pebbles in the soil, also precomputed.
+const pebbles = [];
+{ const r = rng(9); for (let i = 0; i < 70; i++) pebbles.push({ x: r() * 180, y: SURFACE + 8 + r() * 220, s: 1 + (r() * 3) | 0, c: r() < 0.5 ? P.soil[3] : P.soil[2] }); }
+
+const SEED_ROWS = ['..bbbb..', '.bBBBBb.', 'bBBhBBBb', 'bBBBBBBb', 'bBBBBBBb', '.bBBBBb.', '..bbbb..'];
+const LEAF_ROWS = ['....ll', '..lLLl', '.lLLl.', 'lLLl..', '.ll...'];
+
+defineFilm({
+  width: 1080, height: 1920, duration: DUR, fps: 30,
+  draw(t) {
+    const g = onTwos(t, 12);                       // growth advances 12 drawings a second, like hand animation
+    const day = Math.min(DAYS, 1 + Math.floor(g / DAY_LEN));
+    const camY = Math.round(track(t, [[0, 160], [2.2, 160], [4.6, 40, 'power2InOut']]));
+    const Y = (y) => y - camY;
+
+    // Sky (dithered ramp) and soil layers.
+    px.rampV(0, Y(0), 180, SURFACE, [P.sky[1], P.sky[2], P.sky[3], P.dusk[4]]);
+    px.rect(0, Y(SURFACE), 180, WORLD_H - SURFACE, P.soil[1]);
+    px.dither(0, Y(SURFACE), 180, 14, P.soil[3], P.soil[2], 8);
+    px.dither(0, Y(SURFACE + 120), 180, 110, P.soil[1], P.soil[0], 6);
+    px.rect(0, Y(SURFACE) - 2, 180, 3, P.leaf[2]);
+    for (let x = 0; x < 180; x += 3) px.px(x, Y(SURFACE) - 3 - ((x * 7) % 3 === 0 ? 1 : 0), P.leaf[3]);
+    for (const p of pebbles) px.rect(p.x, Y(p.y), p.s, p.s, p.c);
+
+    // Roots grow segment by segment from the seed.
+    for (const s of roots) {
+      const k = progress(g, s.born, s.born + s.dur);
+      if (k <= 0) continue;
+      px.line(s.x, Y(s.y), s.x + (s.x2 - s.x) * k, Y(s.y + (s.y2 - s.y) * k), P.bone[1]);
+    }
+    // The shoot: a stem up through the soil, leaves after it breaks the surface.
+    const stemK = progress(g, 1.6, 4.4);
+    const stemTop = SEED.y - stemK * (SEED.y - SURFACE + 46);
+    if (stemK > 0) {
+      for (let y = SEED.y - 2; y >= stemTop; y--) px.rect(SEED.x + Math.round(Math.sin(y * 0.09) * 1.5), Y(y), 2, 1, y < SURFACE ? P.leaf[2] : P.leaf[1]);
+    }
+    if (g > 4.3) px.sprite(LEAF_ROWS, { l: P.leaf[2], L: P.leaf[3] }, SEED.x + 2, Y(stemTop) + 2);
+    if (g > 4.7) px.sprite(LEAF_ROWS, { l: P.leaf[2], L: P.leaf[3] }, SEED.x - 6, Y(stemTop) + 8, { flip: true });
+    const swell = g < 0.8 ? 0 : 1;
+    px.sprite(SEED_ROWS, { b: P.soil[4], B: P.bone[1], h: P.bone[2] }, SEED.x - 4 - swell, Y(SEED.y) - 3);
+
+    // Labels: one idea at a time, each drawn line-first then letter by letter.
+    px.label('SEED', { at: { x: SEED.x + 5, y: Y(SEED.y) }, to: { x: 128, y: Y(SEED.y) - 18 }, reveal: progress(t, 0.3, 0.9) * (1 - progress(t, 1.8, 2.0)) });
+    px.label('ROOT HAIRS', { at: { x: 96, y: Y(SEED.y + 50) }, to: { x: 132, y: Y(SEED.y + 70) }, reveal: progress(t, 2.0, 2.8) * (1 - progress(t, 3.6, 3.8)) });
+    px.label('FIRST LEAF', { at: { x: SEED.x + 6, y: Y(stemTop) + 4 }, to: { x: 140, y: Y(stemTop) - 14 }, reveal: progress(t, 4.8, 5.5) });
+
+    // The time counter, top left, as in a lab time-lapse.
+    px.rect(6, 8, 50, 11, P.ink[0]);
+    px.text('>> DAY ' + day, 9, 10, P.bone[2]);
+  },
+});
+</script></body></html>

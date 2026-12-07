@@ -1,0 +1,93 @@
+# Music
+
+Music that makes sense but does not feel like AI slop, and costs nothing. These rules came from an earlier launch-video skill (28 Nov 2026); there a check called C14 enforced them, here the agent checks them by hand before delivery.
+
+## The default
+
+- **Every film gets a music bed by default.** The film must still work fully muted: music never carries information.
+- **A no-music version is always delivered too:** the same film with no sound track at all, running within 0.5 s of the music version's length.
+- **Human-made, licensed tracks only.** Never AI-generated music. Never the generic "corporate upbeat" stock sound.
+- **Free sources only:** no subscriptions, no per-track purchases. The licence must allow commercial social posts. Any credit a licence asks for goes in the post text, never in the video.
+- **Who downloads:** the agent only from Mixkit; the owner from Pixabay, Thematic and CC BY artists' pages. Before any download, free disk must be at least 5 GB (`df -h ~`).
+
+## The free list
+
+Take a track only from these, with the licence name written as shown:
+
+| Library | `licence:` in the record | How the track is fetched | Credit |
+|---|---|---|---|
+| Mixkit | `Mixkit Free License` or `Mixkit Stock Music Free License` | The agent may fetch the public MP3 links (`assets.mixkit.co/music/<id>/<id>.mp3`, no login), **3 per film at most**: Mixkit's terms ban scripts or bots that mass-download. | none needed |
+| Pixabay Music | `Pixabay Content License` | Use the "Authentic only" filter, and skip tracks with the Content ID shield (they may trigger claims). Pixabay has no music API and its terms (§8) ban robots, so the agent gives search terms and track links, and **the owner downloads**. | none needed |
+| Thematic | the free plan only: `Thematic Free`, `Thematic Free Plan` or `Thematic Free License` (Pro, Premium and subscriptions are refused) | About 3 downloads on the free plan, from the owner's account: **the owner downloads**. X and LinkedIn are named, business accounts allowed, and the licence is permanent. | a licence link in the post text |
+| CC BY, any human artist (for example Kevin MacLeod, Scott Buckley, Free Music Archive tracks marked BY) | a plain CC BY licence, version 1.0–4.0: `CC BY 4.0` or `Creative Commons Attribution 4.0 International`, optionally followed in brackets by its deed link `(https://creativecommons.org/licenses/by/4.0/)` or `(CC BY 4.0)` | From the artist's own page; the agent gives the link and **the owner downloads**. | credit in the post text |
+
+Licence pages (28 Nov research): Mixkit https://mixkit.co/license/ and https://mixkit.co/terms/; Pixabay https://pixabay.com/service/terms/; Thematic https://help.hellothematic.com/en/creator-help-center/what-platforms-does-thematic-cover; Kevin MacLeod https://incompetech.com/music/royalty-free/faq.html; Scott Buckley https://www.scottbuckley.com.au/library/licensing/.
+
+**Re-verify the exact licence wording on the library's own page at first real use.** The licence names come from a review of each library's licence page, not quoted in full. If a library's page words its licence differently, tell the owner before using it.
+
+**Refused:**
+
+- **Uppbeat:** its free Basic License 1.3.1 excludes a "Solo Professional", meaning the only employee of their own business.
+- **YouTube Audio Library:** its tracks are for YouTube only.
+- **NC, ND or SA licences:** non-commercial can't be used for a launch post; no-derivatives forbids cutting the track into a film; ShareAlike would bind the film's licence to the track's.
+- **Any AI-music source:** Suno, Udio, ElevenLabs, AIVA, Soundraw, Boomy, Mubert, Beatoven, Soundful, Riffusion, MusicGen, Stable Audio, Loudly, or "AI generated", "AI made", "AI composed" or "made with AI" anywhere in the record.
+- **Any library not on the free list.**
+
+Not confirmed by the research: whether Mixkit, Thematic or the Free Music Archive exclude AI-made tracks (Mixkit doesn't say its music is human-made), and Pixabay's AI label is the uploader's own checkbox. So the shortlist also screens for AI-music signs (below), and the owner listens before picking.
+
+## The shortlist
+
+1. The agent shortlists **3 tracks** that fit the film's mood and tempo: human-made, never AI-generated, never generic corporate stock.
+2. The owner listens and **picks one by ear** (step 9: `music.mjs previews` makes a draft with each). The agent never picks the final track alone.
+
+What fits (opinion, from music vendors and editors):
+
+- Clean, minimal electronic, around 100–120 BPM. (TV ads sit at about 108–118 BPM, from a study of 95 tourism ads, not social video.)
+- Avoid big orchestral builds, predictable four-on-the-floor drops and over-optimistic "corporate" melodies.
+- Screen out tracks with AI-music signs: smeared highs or drum hits, metallic ringing, no development.
+
+## Cutting to the music
+
+- Cut to a change in the music only once or twice per sequence. The main reveal gets a stripped-back bar before it.
+- Cuts land on the beat grid, measured from the track: `vendor/beats.mjs` (`beatGrid`; `scripts/music.mjs fit` uses it).
+- End on the track's own final hit, edited to land on the end card, rather than a fade.
+- The first and last frames still loop cleanly.
+- At most 3 whole-frame beat hits per film.
+
+## Loudness and audio format
+
+| What | Value | Check |
+|---|---|---|
+| Integrated loudness | about −14 LUFS; −16 to −12 LUFS accepted | `render.mjs` normalises to it |
+| True peak | at or below −2 dBTP (X re-encodes some views down to 32–64 kbps) | `render.mjs` normalises to it |
+| Audio | AAC-LC, 48 kHz, 320 kbps (stereo when the music is) (X requires at least 128 kbps) | none |
+
+`render.mjs --audio` normalises to these (`scripts/lib/ffmpeg.mjs`); measure with ffmpeg's `ebur128=peak=true`. No platform publishes an upload loudness target; −14 LUFS is a convention, and whether X or LinkedIn normalise loudness is not confirmed.
+
+## The licence record: `music-licence.txt`
+
+Every delivered film with music has a `music-licence.txt`. Don't deliver a film without it.
+
+- Exactly six lines, each `key: value`, with these keys and no others: `track`, `artist`, `library`, `licence`, `url`, `downloaded`.
+- No key appears twice. Any other line fails; blank lines are ignored.
+- `downloaded` is the day the file was downloaded, written YYYY-MM-DD.
+- `library` and `licence` must match a row of the free list above.
+
+The shape, with each value described in words (write the real values):
+
+```text
+track: the track's title, as the library shows it
+artist: the artist's name
+library: Mixkit
+licence: Mixkit Free License
+url: the track's own page on the library
+downloaded: 2026-11-28
+```
+
+## Sound effects
+
+Every sound effect taken from a library comes from the same free list as music (refusals as for music: no AI source, no NC, ND or SA licence, no paid plan) and needs a licence record with the same six keys; read each effect's own licence. Keep one record per effect next to `music-licence.txt`, named `sfx-licence-<effect>.txt`.
+
+- **The licence names above were checked for music only.** A library's sound effects can come under a different licence: read that licence on the effect's own page, and record its exact name.
+- **An effect made by our own code** (synthesised, with no third-party audio in it) is allowed. Its record has all six keys and says so: `track:` the effect's name, `library: made in code`, `licence: made in code`, `url:` the path of the code that makes it, `artist:` who wrote that code, `downloaded:` the day it was made.
+- The agent checks these records by hand before delivery.

@@ -1,0 +1,15 @@
+<!doctype html>
+<html><head><meta charset="utf-8"></head>
+<body><canvas id="c" width="160" height="90"></canvas>
+<script type="module">
+import { defineFilm } from '/lib/film.js';
+const ctx = document.getElementById('c').getContext('2d');
+defineFilm({
+  width: 160, height: 90, duration: 1, fps: 10,
+  draw(t) {
+    if (t > 0.5) throw new Error('scene 2 is missing its texture');
+    ctx.fillStyle = '#333';
+    ctx.fillRect(0, 0, 160, 90);
+  },
+});
+</script></body></html>

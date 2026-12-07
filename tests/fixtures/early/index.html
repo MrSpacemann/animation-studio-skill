@@ -1,0 +1,6 @@
+<!doctype html>
+<html><head><meta charset="utf-8"></head><body>
+<script type="module">
+// Test film that crashes before it ever calls defineFilm: the renderer must stop at once with this error.
+throw new Error('the scene file has a typo on line 3');
+</script></body></html>

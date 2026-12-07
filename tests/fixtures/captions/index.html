@@ -1,0 +1,22 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c" width="320" height="568"></canvas>
+<script type="module">
+// Test film: a dark canvas with one caption (bundled font) from 0.2 s to 0.2 + holdFor(4) s, words mode for the second.
+import { defineFilm } from '/lib/film.js';
+import { createCaptions, holdFor } from '/lib/captions.js';
+const ctx = document.getElementById('c').getContext('2d');
+const cap = createCaptions({ width: 320, height: 568, font: '"Fredoka"', size: 28, accent: '#ff0000', y: 0.6 });
+const items = [
+  { text: 'Read *this* twice.', start: 0.2, end: 0.2 + holdFor(3) },
+  { text: 'One word at a time', start: 4, end: 4 + holdFor(5), mode: 'words' },
+];
+defineFilm({
+  width: 320, height: 568, duration: 7, fps: 10,
+  async setup() { const f = new FontFace('Fredoka', 'url(/lib/fonts/Fredoka-Variable.ttf)', { weight: '300 700' }); await f.load(); document.fonts.add(f); },
+  draw(t) {
+    ctx.fillStyle = '#101010'; ctx.fillRect(0, 0, 320, 568);
+    window.__live = cap.show(t, items)?.text ?? null;
+  },
+});
+</script></body></html>

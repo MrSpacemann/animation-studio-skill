@@ -1,0 +1,17 @@
+{
+  "name": "animation-studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Claude Code skill: animations made in code (three.js, canvas, SVG/CSS) that do not look like AI slop, rendered frame by frame to MP4.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 tests/*.test.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.65.1",
+    "three": "0.187.0"
+  }
+}

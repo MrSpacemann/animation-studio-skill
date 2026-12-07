@@ -1,0 +1,8 @@
+<!doctype html>
+<html><head><meta charset="utf-8"></head>
+<body><canvas id="c" width="160" height="90"></canvas>
+<script type="module">
+// Test film whose setup never finishes (like one waiting on an image that is not there): the tools must stop, not hang.
+import { defineFilm } from '/lib/film.js';
+defineFilm({ width: 160, height: 90, duration: 1, fps: 10, setup: () => new Promise(() => {}), draw() {} });
+</script></body></html>

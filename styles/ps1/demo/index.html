@@ -1,0 +1,121 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }</script>
+</head>
+<body><canvas id="c"></canvas>
+<script type="module">
+// PS1 kit demo: a low-poly fox in a meadow at the end of the afternoon. 9:16, 6 s.
+// Shows the six rules at work: ~300-triangle character, 64-px code-painted textures, 270×480 picture,
+// snapped vertices, 15-bit dithered colour, affine texture warp. One pose per "sentence" (0 s, 2 s, 4 s).
+import * as THREE from 'three';
+import { defineFilm, spring, track, noise1, rng } from '/lib/film.js';
+import { createPs1Renderer, ps1Material, paintTexture, lowpoly, blobShadow, triangleCount } from '/lib/styles/ps1.js';
+
+const W = 1080, H = 1920;
+const ps1 = createPs1Renderer({ canvas: document.getElementById('c'), width: W, height: H, internal: [270, 480] });
+const scene = new THREE.Scene();
+const SKY_LOW = new THREE.Color('#f3b37a'), SKY_HIGH = new THREE.Color('#7b8fd6');
+scene.fog = new THREE.Fog(SKY_LOW, 9, 26);
+
+// Sky: a big inverted sphere with a vertical gradient in vertex colours (no texture, no smoothing needed).
+{
+  const g = new THREE.SphereGeometry(40, 12, 8);
+  const pos = g.attributes.position, col = [];
+  for (let i = 0; i < pos.count; i++) {
+    const k = THREE.MathUtils.clamp((pos.getY(i) / 40 + 0.15) / 0.8, 0, 1);
+    const c = SKY_LOW.clone().lerp(SKY_HIGH, k);
+    col.push(c.r, c.g, c.b);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false })));
+}
+
+const grassTex = paintTexture((ctx, s, r) => {
+  ctx.fillStyle = '#5f9a3c'; ctx.fillRect(0, 0, s, s);
+  for (let i = 0; i < 260; i++) { ctx.fillStyle = r() < 0.5 ? '#4e8531' : '#77b04a'; ctx.fillRect((r() * s) | 0, (r() * s) | 0, 1, 2); }
+  for (let i = 0; i < 10; i++) { ctx.fillStyle = r() < 0.5 ? '#f2e27a' : '#ffffff'; ctx.fillRect((r() * s) | 0, (r() * s) | 0, 1, 1); }
+}, { seed: 7 });
+grassTex.repeat.set(10, 10);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60, 6, 6), ps1Material({ map: grassTex }));
+ground.rotation.x = -Math.PI / 2;
+scene.add(ground);
+
+const furTex = paintTexture((ctx, s, r) => {
+  ctx.fillStyle = '#d9682b'; ctx.fillRect(0, 0, s, s);
+  ctx.fillStyle = '#f4e3c8'; ctx.fillRect(0, s * 0.62, s, s * 0.38);
+  for (let i = 0; i < 90; i++) { ctx.fillStyle = r() < 0.5 ? '#c45a22' : '#e57a3a'; ctx.fillRect((r() * s) | 0, (r() * s * 0.6) | 0, 2, 1); }
+}, { seed: 3 });
+const fur = ps1Material({ map: furTex });
+const cream = ps1Material({ color: '#f4e3c8' });
+const dark = ps1Material({ color: '#2a1d1a' });
+const scarfMat = ps1Material({ color: '#2f6fb5' });
+
+// The fox: pivots for head and arms so each "sentence" can be a new pose.
+const fox = new THREE.Group();
+const body = new THREE.Mesh(lowpoly.cylinder(0.32, 0.42, 0.9, 6), fur); body.position.y = 0.95; fox.add(body);
+const scarf = new THREE.Mesh(lowpoly.cylinder(0.36, 0.36, 0.14, 6), scarfMat); scarf.position.y = 1.36; fox.add(scarf);
+for (const x of [-0.17, 0.17]) { const leg = new THREE.Mesh(lowpoly.box(0.16, 0.5, 0.18), dark); leg.position.set(x, 0.25, 0); fox.add(leg); }
+const head = new THREE.Group(); head.position.y = 1.62; fox.add(head);
+const skull = new THREE.Mesh(lowpoly.sphere(0.34, 7, 5), fur); skull.scale.set(1, 0.9, 0.95); head.add(skull);
+const snout = new THREE.Mesh(lowpoly.cone(0.17, 0.42, 5), cream); snout.rotation.x = Math.PI / 2; snout.position.set(0, -0.06, 0.36); head.add(snout);
+const nose = new THREE.Mesh(lowpoly.box(0.07, 0.06, 0.06), dark); nose.position.set(0, -0.06, 0.57); head.add(nose);
+for (const x of [-0.13, 0.13]) {
+  const ear = new THREE.Mesh(lowpoly.cone(0.12, 0.32, 4), fur); ear.position.set(x * 1.6, 0.34, -0.02); ear.rotation.z = -x * 1.2; head.add(ear);
+  const eye = new THREE.Mesh(lowpoly.box(0.07, 0.09, 0.04), dark); eye.position.set(x, 0.06, 0.3); head.add(eye);
+}
+const arms = [];
+for (const s of [-1, 1]) {
+  const pivot = new THREE.Group(); pivot.position.set(s * 0.4, 1.28, 0); fox.add(pivot);
+  const arm = new THREE.Mesh(lowpoly.box(0.13, 0.5, 0.14), fur); arm.position.y = -0.25; pivot.add(arm);
+  const paw = new THREE.Mesh(lowpoly.box(0.15, 0.12, 0.16), dark); paw.position.y = -0.52; pivot.add(paw);
+  arms.push(pivot);
+}
+const tail = new THREE.Mesh(lowpoly.cone(0.2, 0.8, 5), fur); tail.position.set(0, 0.7, -0.45); tail.rotation.x = -2.2; fox.add(tail);
+fox.add(blobShadow(0.55));
+scene.add(fox);
+const foxTris = triangleCount(fox);
+document.body.dataset.foxTriangles = String(foxTris);
+
+// Trees, fence and a sign: props in the same budget-minded language.
+const R = rng(11);
+const leaf = ps1Material({ color: '#3f7d3a' }), leaf2 = ps1Material({ color: '#4f9443' }), bark = ps1Material({ color: '#6b4a2f' });
+for (let i = 0; i < 9; i++) {
+  const t = new THREE.Group();
+  const a = -0.9 + (i / 8) * 1.8 + (R() - 0.5) * 0.15, d = 7 + R() * 9;
+  t.position.set(Math.sin(a) * d, 0, -Math.cos(a) * d - 2);
+  const trunk = new THREE.Mesh(lowpoly.cylinder(0.12, 0.18, 1.2, 5), bark); trunk.position.y = 0.6; t.add(trunk);
+  for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(lowpoly.cone(1.1 - k * 0.25, 1.4, 6), k % 2 ? leaf : leaf2); c.position.y = 1.4 + k * 0.7; t.add(c); }
+  t.scale.setScalar(0.9 + R() * 0.8);
+  scene.add(t);
+}
+const wood = ps1Material({ color: '#a8743f' });
+for (let i = 0; i < 12; i++) {
+  const post = new THREE.Mesh(lowpoly.box(0.12, 0.8, 0.12), wood); post.position.set(-5.5 + i, 0.4, -3.2); scene.add(post);
+}
+const rail = new THREE.Mesh(lowpoly.box(11.5, 0.1, 0.08), wood); rail.position.set(0, 0.62, -3.2); scene.add(rail);
+
+scene.add(new THREE.HemisphereLight('#ffe2c4', '#3a4a6a', 1.6));
+const sun = new THREE.DirectionalLight('#ffd2a1', 2.4); sun.position.set(-4, 6, 5); scene.add(sun);
+
+const camera = new THREE.PerspectiveCamera(42, W / H, 0.1, 100);
+
+defineFilm({
+  width: W, height: H, duration: 6, fps: 30,
+  draw(t) {
+    // Camera: a slow push-in with a little handheld drift (noise, seeded, from t only).
+    const push = track(t, [[0, 0], [6, 1, 'power1InOut']]);
+    camera.position.set(0.25 + noise1(t * 0.6, 2) * 0.04, 1.45 + noise1(t * 0.5, 5) * 0.03, 5.2 - push * 1.6);
+    camera.lookAt(0, 1.25, 0);
+    // Poses: one per sentence, each arriving on a snappy spring (slight overshoot), then held.
+    const wave = spring(t, { t0: 2, stiffness: 260, damping: 16 }) - spring(t, { t0: 4, stiffness: 200, damping: 20 });
+    const tilt = spring(t, { t0: 4, stiffness: 240, damping: 15 });
+    arms[1].rotation.z = 0.15 + wave * 2.5 + (wave > 0.5 ? Math.sin(Math.max(0, t - 2.2) * 9) * 0.18 : 0);
+    arms[0].rotation.z = -0.15 - tilt * 0.35;
+    head.rotation.z = tilt * 0.28;
+    head.rotation.y = -tilt * 0.25 + noise1(t * 0.8, 9) * 0.03;
+    tail.rotation.y = Math.sin(t * 2.4) * 0.25;
+    ps1.render(scene, camera);
+  },
+});
+</script></body></html>

@@ -1,0 +1,19 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0}canvas{display:block}</style></head>
+<body><canvas id="c" width="160" height="90"></canvas>
+<script type="module">
+// Test film: paints green when the internet is unreachable from the page (the renderer must block it), red if not.
+import { defineFilm } from '/lib/film.js';
+const ctx = document.getElementById('c').getContext('2d');
+let reached = false;
+defineFilm({
+  width: 160, height: 90, duration: 0.5, fps: 10,
+  async setup() {
+    try { await fetch('https://example.com/', { mode: 'no-cors' }); reached = true; } catch { reached = false; }
+  },
+  draw() {
+    ctx.fillStyle = reached ? 'rgb(255,0,0)' : 'rgb(0,255,0)';
+    ctx.fillRect(0, 0, 160, 90);
+  },
+});
+</script></body></html>

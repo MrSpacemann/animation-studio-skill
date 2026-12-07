@@ -1,0 +1,83 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+</head>
+<body><canvas id="c"></canvas>
+<script type="module">
+// Editorial kit demo: why big ships have a bulb under the bow. 9:16, 11 s, two sentences, one accent colour.
+// The accent marks the key word in each caption AND the thing it names on screen (the bow wave, then the cancelling).
+import { defineFilm, track, progress, tween, noise1 } from '/lib/film.js';
+import { createEditorialCanvas, loadEditorialFonts, PALETTES } from '/lib/styles/editorial.js';
+
+const W = 1080, H = 1920;
+const ed = createEditorialCanvas({ canvas: document.getElementById('c'), width: W, height: H, palette: PALETTES.night });
+const P = ed.P, ctx = ed.ctx;
+const SEA = 760;               // waterline: the action lives in the upper half, the caption below it
+const BOW = 700;               // bow x at the waterline
+
+function ship(t) {
+  // Hull: a long flat shape with a lighter deck edge (two-tone light and shadow, no gradients).
+  const bob = noise1(t * 0.5, 4) * 4;
+  ctx.save();
+  ctx.translate(0, bob);
+  ed.shape([[-200, SEA - 150], [BOW - 40, SEA - 150], [BOW + 30, SEA - 110], [BOW - 10, SEA + 70], [-200, SEA + 70]], P.mid);
+  ed.shape([[-200, SEA - 150], [BOW - 40, SEA - 150], [BOW + 30, SEA - 110], [BOW + 18, SEA - 100], [-200, SEA - 138]], P.light);
+  // Superstructure and a funnel, flat blocks with a light side.
+  ed.shape([[60, SEA - 150], [300, SEA - 150], [300, SEA - 300], [90, SEA - 300]], P.mid);
+  ed.shape([[60, SEA - 290], [300, SEA - 290], [300, SEA - 300], [90, SEA - 300]], P.light, { alpha: 0.7 });
+  for (let i = 0; i < 6; i++) ed.shape([[105 + i * 32, SEA - 250], [125 + i * 32, SEA - 250], [125 + i * 32, SEA - 236], [105 + i * 32, SEA - 236]], P.paper, { alpha: 0.55 });
+  ed.shape([[150, SEA - 300], [215, SEA - 300], [205, SEA - 390], [160, SEA - 390]], P.accent, { alpha: 0 }); ed.shape([[150, SEA - 300], [215, SEA - 300], [205, SEA - 390], [160, SEA - 390]], P.light);
+  ctx.restore();
+  return bob;
+}
+
+defineFilm({
+  width: W, height: H, duration: 11, fps: 30,
+  async setup() { await loadEditorialFonts(); },
+  draw(t) {
+    ed.clear();
+    const zoom = track(t, [[0, 1.0], [11, 1.22, 'power1InOut']]);
+    const cx = track(t, [[0, W / 2 + 40], [11, BOW + 20, 'power1InOut']]);
+    const cy = track(t, [[0, SEA - 60], [11, SEA + 10, 'power1InOut']]);
+    ed.camera({ cx, cy: cy + (H / 2 - SEA) / zoom, zoom }, () => {
+      // Sky and sea in flat bands; thin light lines for the water's surface.
+      ctx.fillStyle = P.ground; ctx.fillRect(-400, 0, W + 800, SEA);
+      ctx.fillStyle = '#1d1a17'; ctx.fillRect(-400, SEA, W + 800, H);
+      for (let i = 0; i < 9; i++) {
+        const y = SEA + 90 + i * i * 9, drift = (t * 24 + i * 57) % 140;
+        ed.line([[-400 + drift, y], [W + 400, y]], P.mid, { width: 2, dash: [40 + i * 6, 70 + i * 9], alpha: 0.5 });
+      }
+      ed.shape([[-400, SEA], [-120, SEA - 40], [80, SEA - 22], [260, SEA - 58], [420, SEA - 30], [620, SEA - 46], [W + 400, SEA - 12], [W + 400, SEA]], '#211e1a');
+      ctx.fillStyle = P.paper; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(860, SEA - 520, 46, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.fillStyle = P.ground; ctx.beginPath(); ctx.arc(878, SEA - 532, 42, 0, Math.PI * 2); ctx.fill();
+      const bob = ship(t);
+
+      // Under the water: the bulb, drawn as a cut-away outline once the second sentence starts.
+      const bulb = progress(t, 5.8, 6.8);
+      if (bulb > 0) {
+        ed.line([[BOW - 10, SEA + 70 + bob], [BOW + 20, SEA + 72 + bob], [BOW + 78, SEA + 92 + bob], [BOW + 84, SEA + 118 + bob], [BOW + 40, SEA + 140 + bob], [BOW - 10, SEA + 130 + bob]], P.paper, { width: 3, draw: bulb });
+      }
+
+      // The waves, as lines: the bow wave (accent), the bulb's wave (paper), and what is left (ink).
+      const bowWave = progress(t, 1.2, 2.6);
+      const cancel = progress(t, 6.6, 8.8);
+      const pts = (amp, sign, shift = 0) => {
+        const out = [];
+        for (let x = BOW - 20; x <= BOW + 360; x += 6) {
+          const d = (x - (BOW + 120 + shift)) / 90;
+          out.push([x, SEA + bob - sign * amp * Math.exp(-d * d) * Math.cos(d * 1.4)]);
+        }
+        return out;
+      };
+      if (bowWave > 0) ed.line(pts(70 * bowWave * (1 - 0.92 * cancel), 1), P.accent, { width: 6 });
+      if (cancel > 0) ed.line(pts(70 * cancel, -1), P.paper, { width: 3, dash: [14, 10], alpha: 0.9 * (1 - progress(t, 9.4, 10.2)) });
+    });
+
+    ed.tag(['Diagram', 'not to scale'], { x: W * 0.08, y: H * 0.12, reveal: progress(t, 0.2, 0.8) });
+    ed.caption('A ship pushes a *wave*\nahead of its bow.', { y: H * 0.63, reveal: progress(t, 0.4, 1.0) * (1 - progress(t, 5.2, 5.5)) });
+    ed.caption('A bulb below the water makes\na second wave that *cancels* it.', { y: H * 0.63, reveal: progress(t, 5.6, 6.2) });
+    ed.vignette(0.3);
+    ed.grain(t);
+  },
+});
+</script></body></html>

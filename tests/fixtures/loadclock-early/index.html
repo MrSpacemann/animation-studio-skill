@@ -1,0 +1,19 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
+<body><canvas id="c" width="160" height="90"></canvas>
+<script type="module">
+// Test film: a clock read at load time that shows only in the first fifth of the film. The two-load check must compare
+// more than one moment to catch it.
+import { defineFilm } from '/lib/film.js';
+const ctx = document.getElementById('c').getContext('2d');
+const x = performance.now() % 140;
+defineFilm({
+  width: 160, height: 90, duration: 1, fps: 10,
+  draw(t) {
+    ctx.fillStyle = '#123';
+    ctx.fillRect(0, 0, 160, 90);
+    ctx.fillStyle = '#fff';
+    if (t < 0.2) ctx.fillRect(x, 30, 20, 20);
+  },
+});
+</script></body></html>

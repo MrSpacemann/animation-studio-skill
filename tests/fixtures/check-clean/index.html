@@ -1,0 +1,18 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
+<body><canvas id="c" width="320" height="180"></canvas>
+<script type="module">
+// Test film for check.mjs: box on the left, caption on the right, colours exactly as declared.
+import { defineFilm } from '/lib/film.js';
+import { createCaptions } from '/lib/captions.js';
+const ctx = document.getElementById('c').getContext('2d');
+const cap = createCaptions({ width: 320, height: 180, size: 20, y: 0.5, x: 0.78, maxWidth: 0.4, color: '#ffffff', shadow: false, fade: [0, 0] });
+defineFilm({
+  width: 320, height: 180, duration: 1, fps: 10, palette: { ground: '#203040', box: '#f0e0a0', text: '#ffffff' }, marks: [0],
+  draw(t) {
+    ctx.fillStyle = '#203040'; ctx.fillRect(0, 0, 320, 180);
+    ctx.fillStyle = '#f0e0a0'; ctx.fillRect(20, 40, 150, 100);
+    cap.show(t, [{ text: 'Clear.', start: 0, end: 2 }]);
+  },
+});
+</script></body></html>
