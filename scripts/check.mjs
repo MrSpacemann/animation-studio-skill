@@ -171,6 +171,24 @@ export function modeColour(rgb) {
 }
 
 /**
+ * The samples that are near-black on a film whose ground is light. Each sample is { t, ground, dark }: that frame's
+ * own ground (declared, or its most common colour) and its darkShare. A black frame's own most common colour is black,
+ * so the film's ground is the declared one, or else the ground most samples share; a film on a dark ground has none.
+ */
+export function blackFrames(samples, declaredGround = null, share = BLACK_SHARE) {
+  let ground = declaredGround;
+  if (!ground) {
+    const n = new Map();
+    for (const s of samples) { const k = mainGround(s.ground).join(); n.set(k, (n.get(k) ?? 0) + 1); }
+    const top = [...n].sort((a, b) => b[1] - a[1])[0];
+    if (!top) return [];
+    ground = top[0].split(',').map(Number);
+  }
+  if (lum(...mainGround(ground)) <= 0.05) return [];
+  return samples.filter((s) => s.dark >= share).map((s) => s.t);
+}
+
+/**
  * For each declared colour: how many pixels render it exactly (±3 per channel), and the most common colour near it.
  * `counts` maps 0xRRGGBB → pixels; colours under 0.05 % of `total` are too rare to name as "what rendered instead".
  */
@@ -297,7 +315,7 @@ async function main() {
 
     const counts = new Map();
     let total = 0, captionsSeen = 0;
-    const overlaps = [], empties = [], seps = [], prints = [], blacks = [];
+    const overlaps = [], empties = [], seps = [], prints = [], darks = [];
     for (const t of samples) {
       const full = decodePng(await seekAndShoot(page, info, t, errors));
       for (let i = 0; i < full.rgb.length; i += 3) {
@@ -320,8 +338,7 @@ async function main() {
       const bare = decodePng(await seekAndShoot(page, info, t, errors));
       await page.evaluate(() => { window.__hideCaptions = false; document.querySelectorAll('[data-captions]').forEach((l) => { l.style.visibility = l.dataset.checkWas ?? ''; delete l.dataset.checkWas; }); });
       const ground = declaredGround ?? modeColour(bare.rgb);
-      // near-black frames count only on a film whose ground is light enough that black means nothing was drawn
-      if (lum(...mainGround(ground)) > 0.05 && darkShare(full.rgb) >= BLACK_SHARE) blacks.push(t);
+      darks.push({ t, ground, dark: darkShare(full.rgb) });
       for (const b of boxes) {
         captionsSeen++;
         let drawn = 0, area = 0, x0 = Infinity, y0 = Infinity, x1 = -1, y1 = -1;
@@ -392,6 +409,8 @@ async function main() {
         ? `in ${faint.length} of ${dominants.length} frames the drawing's largest colour is under ${FILL_CONTRAST}:1 against the ground (worst ${w.hex}, ${pct(w.coverage)} of the drawing, ${w.ratio.toFixed(2)}:1 at ${w.t.toFixed(2)} s): the subject melts into the page at phone size`
         : `the drawing's largest colour stays at ${FILL_CONTRAST}:1 or more against the ground`);
     }
+    // near-black frames count only on a film whose ground is light enough that black means nothing was drawn
+    const blacks = blackFrames(darks, declaredGround);
     const frozen = frozenStretches(prints);
     say(frozen.length ? 'warn' : 'ok', 'frozen picture', frozen.length
       ? `${frozen.map((f) => `${f.from.toFixed(2)}–${f.to.toFixed(2)} s`).join(', ')} the picture does not change for ${FROZEN_WARN_S} s or more (a stalled scene or seek, or a hold to shorten; fine if the hold is meant)`

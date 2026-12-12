@@ -6,7 +6,7 @@ import { execFile } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { groundShare, overlapShare, phoneSeparation, nearestColours, offPalette, shadeOf, dominantDrawn, frameHash, frozenStretches, darkShare } from '../scripts/check.mjs';
+import { groundShare, overlapShare, phoneSeparation, nearestColours, offPalette, shadeOf, dominantDrawn, frameHash, frozenStretches, darkShare, blackFrames } from '../scripts/check.mjs';
 
 const run = promisify(execFile);
 const here = dirname(fileURLToPath(import.meta.url));
@@ -127,4 +127,15 @@ test('measures: a picture that stops changing for 2 s or more is a frozen stretc
   assert.deepEqual(frozenStretches(at([a, b, a, b], 1)), []);
   const rgb = img(10, 10, (x) => (x < 9 ? [5, 5, 5] : [200, 200, 200]));
   assert.equal(darkShare(rgb), 0.9);
+});
+
+test('black frames: found on a light film with no declared ground, never on a dark film', () => {
+  const light = [250, 245, 235], black = [0, 0, 0];
+  // a black frame's own most common colour is black; the film's ground comes from the other samples
+  const film = [{ t: 0, ground: light, dark: 0 }, { t: 1, ground: black, dark: 1 }, { t: 2, ground: light, dark: 0.1 }];
+  assert.deepEqual(blackFrames(film), [1]);
+  assert.deepEqual(blackFrames(film, [light]), [1], 'a declared ground list works too');
+  const night = [{ t: 0, ground: black, dark: 0.99 }, { t: 1, ground: black, dark: 1 }, { t: 2, ground: light, dark: 0 }];
+  assert.deepEqual(blackFrames(night), [], 'a dark film is dark on purpose');
+  assert.deepEqual(blackFrames([]), []);
 });
