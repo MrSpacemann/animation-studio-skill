@@ -32,6 +32,23 @@ Every reference has a character or one object the viewer follows through every s
 "you" of the what-if). Decide it in `brief.md` ("The idea") before the beats. A film with none reads as a slideshow of
 diagrams, however good each frame is (critic, example trailer: "no protagonist until 20 s").
 
+## The explainer map (a 45–60 s voice-led film)
+
+Finn Ardley's explainers run nine beats at nearly the same places every time (a 49 s film measured, `research/2026-12-12-finn-and-mau-kits.md`). Use
+it as a starting map, then let the story move the lines:
+
+| At | Beat |
+|---|---|
+| 0 % | an interruption: something breaks the normal picture within the first 2 s |
+| ~9 % | a sudden change of scale (in close, or far out) |
+| ~23 % | the mechanism, speeding up |
+| ~37 % | the first change that cannot be undone |
+| ~49 % | pull out to explain the whole |
+| ~63 % | the trigger, in close-up |
+| ~69 % | the consequences, in waves |
+| ~82 % | movement and sound drop away |
+| ~92 % | the payoff: the opening object returns, changed (`references/story.md`, Endings) |
+
 ## Hooks (the first 2 seconds)
 
 - Open on the strangest true picture, not a logo or a title card.
@@ -46,6 +63,9 @@ diagrams, however good each frame is (critic, example trailer: "no protagonist u
   most 2.5 words a second, the owner's maximum), or show only key words.
 - Second person where it fits ("you launch"); the rare, specific fact ("for a few hundred dollars", "14,000 of them")
   with its source on screen or in the post; never "revolutionary", "unlock", "seamless", "Not just X, but Y".
+- Start the voice in the middle of the event, not before it. The first breath has a concrete noun and a verb the
+  viewer can see ("The bridge snapped at 4 a.m."). Two short, opposite lines around the climax; slow down on the last
+  concrete noun (Finn Ardley's voice rules; `research/2026-12-12-finn-and-mau-kits.md`).
 - Without a voice (the owner's choice): the launch recipe's word budget applies (2.5 s + 0.3 s per word per caption).
 
 ## Format and safe zones (9:16, 1080×1920)
@@ -65,5 +85,6 @@ diagrams, however good each frame is (critic, example trailer: "no protagonist u
 
 ## Sound
 
-Voice over a music bed 14 dB under it (`render.mjs` mixes and normalises to −14 LUFS). Music human-made and free
+Voice over a music bed 14 dB under it (`render.mjs` mixes and normalises to −14 LUFS). Effects only on contacts and
+impacts, each landing on its contact frame (`references/music.md`, "Placing effects"). Music human-made and free
 (`references/music.md`); `scripts/music.mjs previews` for the owner to choose by ear.

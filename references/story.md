@@ -51,6 +51,9 @@ Rules for the rows:
   example trailer, 2 Dec 2026).
 - **The caption's accent word names a thing on screen.** If the word is "wallet", something in the picture is labelled
   or shaped as the wallet (example trailer: "WALLET" printed on the tank's lid). Belltake's red "truck" is the red truck.
+- **Each shot changes two or three things, and one of them changes the subject itself** (it breaks, fills, turns,
+  opens). A camera drift alone is not a change. Plan one fast read (what the eye gets in the first half second) and
+  one second detail for a second look (Finn Ardley's shot rule; `research/2026-12-12-finn-and-mau-kits.md`).
 - **If the film asks the viewer to do something** (count, spot, compare), give them the time: never on frame 0, and
   check the loop seam does not run the end into the start.
 
@@ -60,6 +63,9 @@ Rules for the rows:
 - **Loop:** the last frame cuts cleanly back to frame 1 (short social films loop). Start the first caption before 0
   (e.g. `start: -0.3`) so it is solid on frame 1 and the loop never shows it fading in; end the last one after the
   film's end so it never fades out. Hold the last picture still for about 1 s.
+- **The opening object returns, changed:** the prop or picture from the first second comes back at the end,
+  now used, broken, grown or understood (Finn Ardley's explainers; `research/2026-12-12-finn-and-mau-kits.md`). A callback is the same picture;
+  this is the same thing after the story happened to it.
 - **One call to action**, one verb, only if the film sells something.
 
 ## Words

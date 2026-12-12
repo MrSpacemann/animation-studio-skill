@@ -7,3 +7,6 @@ cards: show the owner before any art.
 | # | Words | What we SEE (concrete nouns) | What MOVES (one verb) | Text zone vs subject zone | Start–end (s) |
 |---|---|---|---|---|---|
 | 1 | | | | | |
+
+Per shot, under the table (a list, never a second table: storyboard.mjs reads every table row in this file):
+- Shot 1: stressed word and its time · contact frame · what changes in the subject · camera move · exit pose

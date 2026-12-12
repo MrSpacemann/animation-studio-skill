@@ -6,7 +6,7 @@ import { execFile } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { groundShare, overlapShare, phoneSeparation, nearestColours, offPalette, shadeOf, dominantDrawn } from '../scripts/check.mjs';
+import { groundShare, overlapShare, phoneSeparation, nearestColours, offPalette, shadeOf, dominantDrawn, frameHash, frozenStretches, darkShare } from '../scripts/check.mjs';
 
 const run = promisify(execFile);
 const here = dirname(fileURLToPath(import.meta.url));
@@ -115,4 +115,16 @@ test('bad numbers stop at once (a negative --fps once meant a loop that never en
   const r = await check([fx('check-clean'), '--fps=-6']);
   assert.notEqual(r.code, 0);
   assert.match(r.out, /--fps must be/);
+});
+
+test('measures: a picture that stops changing for 2 s or more is a frozen stretch; near-black share', () => {
+  const a = frameHash(Buffer.from([1, 2, 3])), b = frameHash(Buffer.from([1, 2, 4]));
+  assert.notEqual(a, b);
+  const at = (hashes, step) => hashes.map((hash, i) => ({ t: i * step, hash }));
+  // 6 samples a second: 13 equal samples span exactly 2 s
+  assert.deepEqual(frozenStretches(at([b, ...Array(13).fill(a), b], 1 / 6)).map((f) => [+f.from.toFixed(3), +f.to.toFixed(3)]), [[0.167, 2.167]]);
+  assert.deepEqual(frozenStretches(at([b, ...Array(12).fill(a), b], 1 / 6)), [], 'just under 2 s is a hold, not a stall');
+  assert.deepEqual(frozenStretches(at([a, b, a, b], 1)), []);
+  const rgb = img(10, 10, (x) => (x < 9 ? [5, 5, 5] : [200, 200, 200]));
+  assert.equal(darkShare(rgb), 0.9);
 });

@@ -3,6 +3,7 @@
 //
 //   node scripts/render.mjs <film folder or .html> [--out film.mp4] [--fps 30] [--from s] [--to s] [--draft]
 //                           [--blur n] [--audio track.mp3] [--stills t,t,...] [--format 1x1] [--no-check] [--wait s]
+//                           [--no-effects]
 //   --format draws one of the film's declared formats (defineFilm({ formats })); default names get -<format>.
 //
 // The page declares itself with defineFilm() from /lib/film.js (window.film = {width, height, duration, fps, seek}).
@@ -11,6 +12,8 @@
 // film that reads the clock, calls Math.random inside draw or carries state between frames fails here, because such a
 // film renders differently every time. Math.random is seeded per load, so props scattered at load time agree.
 // The voice track: --voice, else the audio voice/words.json names (voice.mjs, also --align takes), else voice/voice.mp3.
+// Sound effects: <film>/sound/effects.json, when there is one, places each effect on its hit and dips the music before
+// impacts (scripts/lib/effects.mjs, references/music.md "Placing effects"); --no-effects leaves them out.
 // Default --out: <film>/out/film.mp4 or draft.mp4; a part render (--from/--to) gets -<from>s-<to>s in its name.
 //
 // State diagram (the source of truth for this file):
@@ -48,10 +51,11 @@ import { basename, dirname, extname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { diffBox, openFilm, seekAndShoot } from './lib/frames.mjs';
 import { contactSheet, probe, startEncoder } from './lib/ffmpeg.mjs';
+import { loadEffects } from './lib/effects.mjs';
 import { acquireRenderLock, assertOutsideGit, assertRoom, freeMemGB } from './lib/guards.mjs';
 
 const USAGE = `Usage: node scripts/render.mjs <film folder or .html> [--out film.mp4] [--fps 30] [--from s] [--to s]
-       [--draft] [--blur n] [--voice file] [--audio file [--audio-from s] [--fade s] [--loudness LUFS]] [--stills t,t,...] [--format 16x9|1x1|9x16] [--no-check] [--wait s] [--lock-wait s]`;
+       [--draft] [--blur n] [--voice file] [--audio file [--audio-from s] [--fade s] [--loudness LUFS]] [--stills t,t,...] [--format 16x9|1x1|9x16] [--no-check] [--no-effects] [--wait s] [--lock-wait s]`;
 
 function fail(msg) {
   console.error(msg);
@@ -65,7 +69,7 @@ function parse(argv) {
       out: { type: 'string' }, fps: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' },
       draft: { type: 'boolean', default: false }, blur: { type: 'string' }, audio: { type: 'string' },
       voice: { type: 'string' }, 'audio-from': { type: 'string' }, fade: { type: 'string' }, loudness: { type: 'string' },
-      stills: { type: 'string' }, 'no-check': { type: 'boolean', default: false }, wait: { type: 'string' }, 'lock-wait': { type: 'string' },
+      stills: { type: 'string' }, 'no-check': { type: 'boolean', default: false }, 'no-effects': { type: 'boolean', default: false }, wait: { type: 'string' }, 'lock-wait': { type: 'string' },
       format: { type: 'string' },
       help: { type: 'boolean', default: false },
     },
@@ -97,6 +101,9 @@ function parse(argv) {
   if (opts.audio && !existsSync(opts.audio)) fail(`No audio file at ${opts.audio}`);
   opts.voice = values.voice ? resolve(values.voice) : (stills ? undefined : filmVoice(filmRoot));
   if (values.voice && !existsSync(opts.voice)) fail(`No voice file at ${opts.voice}`);
+  opts.effects = !stills && !values['no-effects'];
+  // a broken effects.json fails here, before Chrome opens
+  if (opts.effects) { try { opts.effects = loadEffects(filmRoot) !== null; } catch (e) { fail(e.message); } }
   // a part render gets its own name, so it never replaces the full draft or film
   const part = opts.from !== undefined || opts.to !== undefined ? `-${opts.from ?? 0}s-${opts.to !== undefined ? `${opts.to}s` : 'end'}` : '';
   const fmt = opts.format ? `-${opts.format}` : '';
@@ -206,7 +213,8 @@ async function main() {
     const type = o.draft ? 'jpeg' : 'png';
     partial = o.out.replace(/\.mp4$/i, `.partial-${process.pid}.mp4`); // renamed over --out only when it succeeds
     encoder = startEncoder({ out: partial, fps, blur: o.blur, draft: o.draft, audio: o.audio, imageCodec: type === 'jpeg' ? 'mjpeg' : 'png',
-      audioFrom: o.audioFrom, audioFade: o.fadeS, audioLength: count / fps, loudness: o.loudness, voice: o.voice, voiceOffset: first / fps });
+      audioFrom: o.audioFrom, audioFade: o.fadeS, audioLength: count / fps, loudness: o.loudness, voice: o.voice, voiceOffset: first / fps,
+      sfx: o.effects ? loadEffects(o.filmRoot, first / fps) : null });
     const shutter = 0.5; // 180°: sub-frames spread over half a frame, like a film camera
     for (let i = 0; i < count; i++) {
       const t0 = (first + i) / fps;

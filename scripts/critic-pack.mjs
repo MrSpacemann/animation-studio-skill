@@ -69,7 +69,9 @@ line (the strips); the subject not separating from its background at phone size;
 mostly one colour; more than one accent colour or an accent used as decoration; glow, bloom, particles, lens flares or
 gradients used as filler; a cold monochrome or murky low-contrast picture; anything that contradicts the style card's
 numbers; sentences that have no picture of their own; a picture that stays the same across two sentences; a weak
-first frame; an ending that does not land; anything placeholder-like or unfinished; copy with insider terms or
+first frame; an ending that does not land; a hand or prop passing through another object, or a contact that slides
+before its release; something passing in front of the subject or the key word as it is said; the camera losing the
+subject; a jump in scale with nothing that stays in place to carry the eye across it; anything placeholder-like or unfinished; copy with insider terms or
 generated-sounding phrases; no point of view (no hook, nobody to follow, nothing surprising).
 4. What the reference frames do that this film does not (two or three things, concrete).
 Never recommend anything on the brief's banned list or against its honesty limits: a note that does is not a fix.

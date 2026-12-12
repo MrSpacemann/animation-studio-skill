@@ -91,3 +91,33 @@ Every sound effect taken from a library comes from the same free list as music (
 - **The licence names above were checked for music only.** A library's sound effects can come under a different licence: read that licence on the effect's own page, and record its exact name.
 - **An effect made by our own code** (synthesised, with no third-party audio in it) is allowed. Its record has all six keys and says so: `track:` the effect's name, `library: made in code`, `licence: made in code`, `url:` the path of the code that makes it, `artist:` who wrote that code, `downloaded:` the day it was made.
 - The agent checks these records by hand before delivery.
+
+## Placing effects
+
+From two creators' sound passes (Finn Ardley's explainer kit, Mau Baron's beat-edit kit; `research/2026-12-12-finn-and-mau-kits.md`). The owner's
+rule against "a whoosh on every cut" (`references/slop-tells.md`) still holds: an effect is earned by something on
+screen.
+
+- **Only motivated sounds:** a contact, an impact, a door, a switch, a thing that lands. Nothing on a plain cut.
+- **The transient lands on the contact frame,** not the file's start. Most files have silence or a swell before the
+  hit; `lead` in `effects.json` is that gap (Finn's boom started 0.33 s before its impact at 18.30 s).
+- **A big hit is two layers:** a low body and a short high crack, each with its own gain. One layer reads as a stock sound.
+- **Dip the music before an impact,** about 140 ms, so the hit lands in a small gap (`impacts` in `effects.json`).
+- **Listen in mono and on a phone speaker** before delivery: a low body that only lives in stereo or on headphones is gone.
+
+`<film>/sound/effects.json` (files in `<film>/sound/`, each with its licence record); `render.mjs` mixes it by itself
+(`--no-effects` leaves it out), under the same loudness rule:
+
+```json
+{
+  "impacts": [18.3],
+  "effects": [
+    { "file": "boom-low.wav", "hit": 18.3, "lead": 0.33, "gain": -2.5, "out": 3.2, "fadeOut": 0.6 },
+    { "file": "crack.wav", "hit": 18.3, "lead": 0.01, "gain": -8 }
+  ]
+}
+```
+
+`hit`: the film second of the contact frame. `lead`: seconds from the clip's start (after `in`) to its transient.
+`in`/`out`: trim of the file. `gain` in dB; `fadeIn`/`fadeOut` in s. `dipDb` (default −6) and `dipLead` (default 0.14)
+set the music dip.

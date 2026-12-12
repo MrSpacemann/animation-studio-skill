@@ -60,7 +60,8 @@ The recipe holds the story shape, word budget, formats, hooks and ending; `refer
    `beats.md` and `look.md` whenever the film changes: the critic's brief is built from them.
    **Stop 3, the rough cut:** the drafts and their sheets.
 9. **Sound:** `music.mjs previews` with three human-made, free tracks (`references/music.md`); the
-   owner picks by ear. A voice is mixed over the music by itself.
+   owner picks by ear. A voice is mixed over the music by itself, and so are effects placed in
+   `sound/effects.json` (contacts and impacts only, each on its contact frame: `references/music.md`).
 10. **Final:** `render.mjs --blur 8` per format (not for stepped looks: pixel, PS1), a no-music copy for launch films,
     `check.mjs` once more, a still of frame 1, a two-line summary. Lessons go in the film's `NOTES.md` ("Lessons for
     the skill": the owner's reactions verbatim and dated, defaults the film still had); only the agent working with the
@@ -87,8 +88,8 @@ open-licence fonts in `lib/fonts/`.
 |---|---|
 | New film | `node scripts/new-film.mjs <name> --recipe launch --format 16:9,1:1` (`--dir` for another folder than ~/animation-films) |
 | Storyboard (Stop 1) | `node scripts/storyboard.mjs <film>` |
-| Stills / draft / final | `node scripts/render.mjs <film> --stills 0.5,4,9.2` · `--draft` · `--blur 8 --audio <track> --audio-from s`, each with `--format 1x1` for another format |
-| Automatic checks | `node scripts/check.mjs <film> [--format 1x1]` (caption over drawing, palette, off-palette colours, empty frames, phone-size separation) |
+| Stills / draft / final | `node scripts/render.mjs <film> --stills 0.5,4,9.2` · `--draft` · `--blur 8 --audio <track> --audio-from s`, each with `--format 1x1` for another format (`sound/effects.json` is mixed in; `--no-effects` leaves it out) |
+| Automatic checks | `node scripts/check.mjs <film> [--format 1x1]` (caption over drawing, palette, off-palette colours, empty frames, phone-size separation, frozen picture, black frames) |
 | Critic's folder | `node scripts/critic-pack.mjs <film> --refs <study pack ids> [--format 16x9,1x1] [--stills t,t]` then send `critic/prompt.md` to a fresh Opus subagent |
 | Music | `node scripts/music.mjs fit <film> --track a.mp3` · `node scripts/music.mjs previews <film> --tracks a.mp3,b.mp3,c.mp3` |
 | Voice with word timings | `node scripts/voice.mjs <film> --voice-id <id>` (Fish Audio S3 Pro; `--service elevenlabs`, or `--align <recording>`) |

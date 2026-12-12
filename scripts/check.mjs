@@ -16,9 +16,14 @@
 //   mostly empty              warn  frames that are ≥ 80 % ground (the critic's "template" frames were 81-88 %)
 //   phone-size separation     warn  at 360 px wide, under half of the drawing differs from the ground by 1.5:1 contrast
 //                                   or more (thin outlines vanish on a phone; the fills must carry the subject)
+//   frozen picture            warn  2 s or more where every sampled frame is the same picture: a stalled scene, a seek
+//                                   that stopped moving, or a hold that should be shorter (fine if the hold is meant)
+//   black frames              warn  frames ≥ 98 % near-black when the film's ground is not dark: a scene that failed to
+//                                   draw or a cut to nothing (both release checks from Finn Ardley's kit, 12 Dec 2026)
 //
 // The ground is the film's palette.ground when declared, else each frame's most common colour. Exit 1 when a FAIL line
 // is printed, else 0.
+import { createHash } from 'node:crypto';
 import { existsSync, realpathSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,6 +32,7 @@ import { formatKey } from '../lib/film.js';
 import { decodePng, openFilm, seekAndShoot } from './lib/frames.mjs';
 import { acquireRenderLock } from './lib/guards.mjs';
 
+export const FROZEN_WARN_S = 2, BLACK_SHARE = 0.98, NEAR_BLACK = 16;
 export const OVERLAP_FAIL = 0.04, EMPTY_WARN = 0.8, SEPARATION_WARN = 0.5, PHONE_WIDTH = 360, CONTRAST_MIN = 1.5, FILL_COVERAGE = 0.25, FILL_CONTRAST = 1.3;
 
 const dist2 = (r, g, b, c) => (r - c[0]) ** 2 + (g - c[1]) ** 2 + (b - c[2]) ** 2;
@@ -229,6 +235,32 @@ export function offPalette(counts, total, palette, { minShare = 0.003, near = 12
   return out.sort((a, b) => b.share - a.share);
 }
 
+/** A short fingerprint of a frame's pixels: equal pictures, equal prints. */
+export const frameHash = (rgb) => createHash('sha1').update(rgb).digest('hex');
+
+/**
+ * Stretches where the picture does not change: `frames` is [{ t, hash }] in time order; returns [{ from, to }] for each
+ * run of equal hashes lasting at least `minS` seconds (from the run's first sample to its last).
+ */
+export function frozenStretches(frames, minS = FROZEN_WARN_S) {
+  const out = [];
+  let i = 0;
+  while (i < frames.length) {
+    let j = i;
+    while (j + 1 < frames.length && frames[j + 1].hash === frames[i].hash) j++;
+    if (frames[j].t - frames[i].t >= minS - 1e-6) out.push({ from: frames[i].t, to: frames[j].t });
+    i = j + 1;
+  }
+  return out;
+}
+
+/** Share of pixels that are near-black (every channel ≤ `max`). */
+export function darkShare(rgb, max = NEAR_BLACK) {
+  let n = 0;
+  for (let i = 0; i < rgb.length; i += 3) if (rgb[i] <= max && rgb[i + 1] <= max && rgb[i + 2] <= max) n++;
+  return n / (rgb.length / 3);
+}
+
 const pct = (x) => `${Math.round(x * 100)}%`;
 
 async function main() {
@@ -265,7 +297,7 @@ async function main() {
 
     const counts = new Map();
     let total = 0, captionsSeen = 0;
-    const overlaps = [], empties = [], seps = [];
+    const overlaps = [], empties = [], seps = [], prints = [], blacks = [];
     for (const t of samples) {
       const full = decodePng(await seekAndShoot(page, info, t, errors));
       for (let i = 0; i < full.rgb.length; i += 3) {
@@ -273,6 +305,7 @@ async function main() {
         counts.set(col, (counts.get(col) ?? 0) + 1);
       }
       total += full.rgb.length / 3;
+      prints.push({ t, hash: frameHash(full.rgb) });
       // captions: DOM ones (lib/captions.js marks them) and ones drawn into the picture that report themselves (captionBox)
       const boxes = await page.evaluate(() => [...[...document.querySelectorAll('[data-captions] [data-caption-block]')].map((el) => {
         let o = 1;
@@ -287,6 +320,8 @@ async function main() {
       const bare = decodePng(await seekAndShoot(page, info, t, errors));
       await page.evaluate(() => { window.__hideCaptions = false; document.querySelectorAll('[data-captions]').forEach((l) => { l.style.visibility = l.dataset.checkWas ?? ''; delete l.dataset.checkWas; }); });
       const ground = declaredGround ?? modeColour(bare.rgb);
+      // near-black frames count only on a film whose ground is light enough that black means nothing was drawn
+      if (lum(...mainGround(ground)) > 0.05 && darkShare(full.rgb) >= BLACK_SHARE) blacks.push(t);
       for (const b of boxes) {
         captionsSeen++;
         let drawn = 0, area = 0, x0 = Infinity, y0 = Infinity, x1 = -1, y1 = -1;
@@ -357,8 +392,13 @@ async function main() {
         ? `in ${faint.length} of ${dominants.length} frames the drawing's largest colour is under ${FILL_CONTRAST}:1 against the ground (worst ${w.hex}, ${pct(w.coverage)} of the drawing, ${w.ratio.toFixed(2)}:1 at ${w.t.toFixed(2)} s): the subject melts into the page at phone size`
         : `the drawing's largest colour stays at ${FILL_CONTRAST}:1 or more against the ground`);
     }
+    const frozen = frozenStretches(prints);
+    say(frozen.length ? 'warn' : 'ok', 'frozen picture', frozen.length
+      ? `${frozen.map((f) => `${f.from.toFixed(2)}–${f.to.toFixed(2)} s`).join(', ')} the picture does not change for ${FROZEN_WARN_S} s or more (a stalled scene or seek, or a hold to shorten; fine if the hold is meant)`
+      : `no stretch of ${FROZEN_WARN_S} s or more without change`);
+    if (blacks.length) say('warn', 'black frames', `${blacks.length} frame${blacks.length > 1 ? 's are' : ' is'} ≥ ${pct(BLACK_SHARE)} near-black on a light ground (first at ${blacks[0].toFixed(2)} s): a scene that failed to draw, or a cut to nothing`);
     console.log(lines.join('\n'));
-    if (values.json) writeFileSync(resolve(values.json), JSON.stringify({ film: target, format: format ?? info.format, samples: samples.length, overlaps, palette, offPalette: info.palette ? offPalette(counts, total, info.palette) : null, empties, separation: seps, mainFill: dominants }, null, 1));
+    if (values.json) writeFileSync(resolve(values.json), JSON.stringify({ film: target, format: format ?? info.format, samples: samples.length, overlaps, palette, offPalette: info.palette ? offPalette(counts, total, info.palette) : null, empties, separation: seps, mainFill: dominants, frozen, blackFrames: blacks }, null, 1));
     process.exitCode = fails.length ? 1 : 0;
   } finally {
     if (session) await session.close();

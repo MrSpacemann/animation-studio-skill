@@ -46,6 +46,29 @@ The same `power2Out` at 0.5 s on everything is the flat default that makes motio
 **Springs** (`spring(t, { t0, stiffness, damping })`): damping ratio below 1 overshoots; position and size may bounce,
 opacity and colour never do. A target that must land at time T is started about 0.3 s earlier.
 
+## Acting and contact
+
+From Finn Ardley's and Mau Baron's kits (`research/2026-12-12-finn-and-mau-kits.md`):
+
+- **Eyes lead, then the head, then the shoulders and body.** A character that turns all at once reads as a cutout.
+- **Contact stays locked until it is released:** a hand on a lever, a foot on the ground, a finger on a button does
+  not slide. Plan the release frame as carefully as the contact frame.
+- **Weight shows in the start:** a heavy object starts slow and keeps going; a small one starts and stops quick.
+- **A hit has three parts:** 3–5 frames accelerating into it, 2–4 frames nearly still at contact, then a slower release.
+- **Carry speed across a cut:** an object leaving fast enters the next shot fast, in the same screen direction.
+- **Blur on travel, sharp on holds:** eyes and lettering are sharp whenever the shot rests.
+- **Land the visual on the stressed word:** the contact or the change sits on the stressed syllable's frame
+  (`at(word)`); more than a few frames early or late reads as out of sync.
+
+## Match cuts and scale
+
+- **A match cut keeps the subject's centre in place:** compare where the subject sits in the last frame of one shot
+  and the first of the next; a shift over about 3 % of the frame width is visible as a jump.
+- **One shape survives a change of scale** (a circle stays a circle from planet to cell to coin), so the eye has
+  something to hold across the jump.
+- **When the camera rolls, keep one frame of reference steady** (the horizon, the table, a wall).
+- **After a big push in, give some of it back,** then let the new subject read before the next move.
+
 ## Holds and rhythm
 
 - A caption stays fully on screen at least 2.5 s + 0.3 s per word (owner's rule; `holdFor(words)`).
