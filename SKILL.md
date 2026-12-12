@@ -29,6 +29,7 @@ folder. Films live in `~/animation-films/<film>/`, never in a git checkout.
 | `social` | a short story for Reels/TikTok/Shorts: 9:16, 30–90 s, voice-led, someone to follow | `recipes/social.md` |
 
 The recipe holds the story shape, word budget, formats, hooks and ending; `references/story.md` holds what both share.
+Films of different kinds use different tools: a rule that names a story shape or a kind of film applies to that one only.
 
 ## The workflow: every step leaves a file in the film folder
 

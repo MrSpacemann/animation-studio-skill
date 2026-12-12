@@ -103,6 +103,21 @@ From Finn Ardley's and Mau Baron's kits (`research/2026-12-12-finn-and-mau-kits.
   makes a static 3D shot feel filmed; keep it under 1 % of the frame.
 - A pixel or PS1 camera pans in whole pixels; its "zoom" is a cut.
 
+**Camera by feeling (for films with characters; a launch or product film rarely needs it).** A menu, not a rule for
+every shot. Pick the angle the beat's feeling asks for (ZelvaStudio's grammar, `research/2026-12-12-zelvastyle.md`):
+
+| The beat | The shot |
+|---|---|
+| power, threat | low angle looking up at the one who has it |
+| helplessness, irony | high angle or straight down on the one who lacks it |
+| tension, a decision | slow push in to the face |
+| a reveal, scale | pull back or pan across a wide shot (one or two per film is enough) |
+| who watches whom | over the shoulder, the near head soft |
+| a key object | extreme close-up (a coin, a fist, a bottle) |
+| shock | one fast push into the face; at most once or twice a film |
+
+A new place opens wide, then goes closer; back to wide when the place changes.
+
 ## Driving other animation systems from t
 
 - three.js clips: `mixer.setTime(t)` (never `update(delta)`).

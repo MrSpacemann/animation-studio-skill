@@ -17,6 +17,15 @@ flying into a logo, Geometric "Bauhaus" shapes snapping to a grid: these are alr
 (revid.ai's wall of popular Claude-made videos, Sep 2026, a vendor source). Choosing one is allowed; choosing it
 without real content to carry is the new generic.
 
+## Colour by place (films that move between places)
+
+A film that visits several places gives each one its own palette and keeps it every time the film returns there, so
+the viewer knows where they are from colour alone (ZelvaStudio's desert mine: red outside, navy underground, teal
+underwater; `research/2026-12-12-zelvastyle.md`). The palette follows the feeling: cool for underground,
+underwater or night; red and orange for danger and fire; gold for relief and safety. Faces stay the warmest thing
+in every palette. Write it in `look.md` ("Colour by place") and list every place's colours in
+`defineFilm({ palette })`. A film in one place, or a launch film on one ground, skips this.
+
 ## Ranked for short explainers and product trailers
 
 | # | Look | Constraint recipe | Code | Caution |

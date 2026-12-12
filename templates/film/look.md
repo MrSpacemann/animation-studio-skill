@@ -11,6 +11,7 @@
 |---|---|
 | Picture (internal size, scale) | |
 | Palette (hex, roles: ground / subject / accent; the same list goes in defineFilm({ palette }) for check.mjs) | |
+| Colour by place (films with several places: one palette per place, chosen by its feeling; or "one place") | |
 | Accent rule | |
 | Type (family, weight, size as % of height, where) | |
 | Light (key, fill, direction, warmth) | |

@@ -7,6 +7,9 @@ sheets in `~/animation-films/reference/instagram/sheets/`): Belltake's drone mys
 
 ## Story shapes that work (from the references)
 
+Pick one shape per film. The shapes use different tools: a how-to needs no open loop, a true story needs no
+numbered steps. A rule below that names a shape (or a section marked "for ...") applies to that shape only.
+
 **The mystery (Belltake, 84 s, editorial):** a strange picture → the question it raises → the answer → why the
 obvious answer fails ("Why not radar?") → the origin ("In 2022, two engineers tried something cheap") → how it works,
 one step per sentence → the payoff, which repeats the opening picture with the question answered → scale, with
@@ -26,10 +29,19 @@ labelled FEED ME DATA) → escalation → a wink at the end.
 
 **Same scene, many looks (tonistelk, 16 s):** a list film; the scene stays, the style changes per item.
 
+**The true story with a twist (ZelvaStudio, 50–70 s, hand-drawn; `research/2026-12-12-zelvastyle.md`):** start inside the most
+extreme moment, in the present tense, no names → a question the viewer needs answered ("So, what's in the
+bottle?") → who, where, what is at stake, with one hard fact → 3 to 5 escalation steps, each bigger, with a count or a
+clock ("Day six", "two down, four to go") → the turn, in the last fifth, not guessable from the title → one quotable
+last line that flips the opening. Share of the words: hook 10 %, setup 15 %, escalation 50 %, turn 15 %, last line
+10 %. Their best titles are one contradiction ("He Paid To Feed His Killers"); a plain hero story without a twist
+did a tenth as well.
+
 ## Someone to follow
 
 Every reference has a character or one object the viewer follows through every scene (the raccoon, the muscle, the
-"you" of the what-if). Decide it in `brief.md` ("The idea") before the beats. A film with none reads as a slideshow of
+"you" of the what-if). With a character, come back to its face in close-up through the film (ZelvaStudio shows the
+hero's face in six or more close-ups), so the viewer always knows how it feels. Decide it in `brief.md` ("The idea") before the beats. A film with none reads as a slideshow of
 diagrams, however good each frame is (critic, example trailer: "no protagonist until 20 s").
 
 ## The explainer map (a 45–60 s voice-led film)
@@ -67,6 +79,24 @@ it as a starting map, then let the story move the lines:
   viewer can see ("The bridge snapped at 4 a.m."). Two short, opposite lines around the climax; slow down on the last
   concrete noun (Finn Ardley's voice rules; `research/2026-12-12-finn-and-mau-kits.md`).
 - Without a voice (the owner's choice): the launch recipe's word budget applies (2.5 s + 0.3 s per word per caption).
+
+## Script check (for story shapes: the true story, the mystery, the what-if)
+
+Score the voice script pass or fail before the storyboard, and rewrite until every line that fits the shape passes
+(adapted from the zelvastyle skill, `research/2026-12-12-zelvastyle.md`). An explainer or a how-to skips the lines marked *story*.
+
+1. The first sentence drops the viewer into the most extreme moment, not the background.
+2. *Story:* a question appears in the first 15 seconds and is answered only at the turn.
+3. *Story:* the hero has no name until it is needed.
+4. At least 3 concrete numbers, dates, counts or objects, each with its source.
+5. Every sentence is one idea that can be drawn, none over 22 words.
+6. Each step raises the stakes; never 3 flat explaining sentences in a row.
+7. *Story:* 1 to 3 short quoted lines of dialogue, at the key turns (they turn the camera to faces). Real quotes only
+   when sourced.
+8. *Story:* a real turn or irony in the last fifth that the title does not give away.
+9. The last line is quotable, under 20 words, no moral lecture, no call to action.
+10. One feeling runs through the film (dread, awe, outrage, satisfaction).
+11. It reads aloud smoothly: numbers written as spoken when they could be misread, no tongue twisters.
 
 ## Format and safe zones (9:16, 1080×1920)
 
