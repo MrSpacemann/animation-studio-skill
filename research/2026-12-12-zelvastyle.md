@@ -7,7 +7,7 @@ Ideas only, in our own words; no files copied.
 
 | Idea | Where | For which films |
 |---|---|---|
-| The true story with a twist: beat shares, open loop, cold open, turn in the last fifth | `recipes/social.md`, Story shapes | story shorts |
+| The true story with a twist: beat shares, open loop, cold open, turn in the last quarter | `recipes/social.md`, Story shapes | story shorts |
 | Script check (pass or fail before the storyboard) | `recipes/social.md`, Script check | story shapes; explainers skip the *story* lines |
 | Hero face close-ups through the film | `recipes/social.md`, Someone to follow | films with a character |
 | Camera by feeling (angle per beat) | `references/motion.md`, Camera | films with characters |

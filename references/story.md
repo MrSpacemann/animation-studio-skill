@@ -47,7 +47,7 @@ Rules for the rows:
 - **A new pose, angle or object on every sentence.** A shot that stays the same through two sentences reads as a
   slideshow.
 - **Move with the line, then hold.** Start each camera move on the frame the new caption appears and land it within
-  about 1 s, then drift. A slow ease spread across two captions puts the old picture under the new words (critic,
+  about 1 s, then drift (the one exception: a tension push in to a face may run the length of its one line, `references/motion.md`). A slow ease spread across two captions puts the old picture under the new words (critic,
   example trailer, 2 Dec 2026).
 - **The caption's accent word names a thing on screen.** If the word is "wallet", something in the picture is labelled
   or shaped as the wallet (example trailer: "WALLET" printed on the tank's lid). Belltake's red "truck" is the red truck.
@@ -77,7 +77,9 @@ Rules for the rows:
 - Keep the rare, specific fact ("for a few hundred dollars", "14,000 of them"). The generic version ("a revolutionary
   low-cost solution") is the strongest tell of generated copy (Wikipedia: Signs of AI writing, "regression to the mean").
 - No "Not just X, but Y", no rule-of-three lists, no "unlock / empower / seamless / transform", no em-dash asides.
-- Every number has a source tag on screen or in the post text (who, where, when). Never invent a number or a quote.
+- Every number has a source tag on screen or in the post text (who, where, when). Never invent a number or a quote. In a
+  film about real events, never invent a sensory detail or a motive either, and note in `brief.md` which source backs
+  each key detail (the event, date, place, cause and ending), and what was known at the time.
 
 ## The generic-prompt test (do this before choosing anything)
 

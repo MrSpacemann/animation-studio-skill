@@ -32,7 +32,7 @@ labelled FEED ME DATA) → escalation → a wink at the end.
 **The true story with a twist (ZelvaStudio, 50–70 s, hand-drawn; `research/2026-12-12-zelvastyle.md`):** start inside the most
 extreme moment, in the present tense, no names → a question the viewer needs answered ("So, what's in the
 bottle?") → who, where, what is at stake, with one hard fact → 3 to 5 escalation steps, each bigger, with a count or a
-clock ("Day six", "two down, four to go") → the turn, in the last fifth, not guessable from the title → one quotable
+clock ("Day six", "two down, four to go") → the turn, in the last quarter, not guessable from the title → one quotable
 last line that flips the opening. Share of the words: hook 10 %, setup 15 %, escalation 50 %, turn 15 %, last line
 10 %. Their best titles are one contradiction ("He Paid To Feed His Killers"); a plain hero story without a twist
 did a tenth as well.
@@ -40,8 +40,8 @@ did a tenth as well.
 ## Someone to follow
 
 Every reference has a character or one object the viewer follows through every scene (the raccoon, the muscle, the
-"you" of the what-if). With a character, come back to its face in close-up through the film (ZelvaStudio shows the
-hero's face in six or more close-ups), so the viewer always knows how it feels. Decide it in `brief.md` ("The idea") before the beats. A film with none reads as a slideshow of
+"you" of the what-if). With a character, come back to its face in close-up through the film, so the viewer always knows how it feels (true stories
+especially: ZelvaStudio shows the hero's face in six or more close-ups). Decide it in `brief.md` ("The idea") before the beats. A film with none reads as a slideshow of
 diagrams, however good each frame is (critic, example trailer: "no protagonist until 20 s").
 
 ## The explainer map (a 45–60 s voice-led film)
@@ -80,20 +80,24 @@ it as a starting map, then let the story move the lines:
   concrete noun (Finn Ardley's voice rules; `research/2026-12-12-finn-and-mau-kits.md`).
 - Without a voice (the owner's choice): the launch recipe's word budget applies (2.5 s + 0.3 s per word per caption).
 
-## Script check (for story shapes: the true story, the mystery, the what-if)
+## Script check (every voice-led film; lines marked *story* only for the true story, the mystery and the what-if)
 
 Score the voice script pass or fail before the storyboard, and rewrite until every line that fits the shape passes
-(adapted from the zelvastyle skill, `research/2026-12-12-zelvastyle.md`). An explainer or a how-to skips the lines marked *story*.
+(adapted from the zelvastyle skill, `research/2026-12-12-zelvastyle.md`).
 
-1. The first sentence drops the viewer into the most extreme moment, not the background.
-2. *Story:* a question appears in the first 15 seconds and is answered only at the turn.
+1. *Story:* the first sentence drops the viewer into the most extreme moment, not the background.
+2. *Story:* a question appears in the first 15 seconds and is answered only at the turn (a mystery answers its first
+   question early and keeps a second one for its twist). A what-if opens on its premise and builds toward its extreme:
+   for it, lines 1 and 2 read "the premise in the first sentence" and "the wink at the end is the turn".
 3. *Story:* the hero has no name until it is needed.
-4. At least 3 concrete numbers, dates, counts or objects, each with its source.
+4. At least 3 concrete numbers, dates, counts or objects, each number or date with its source (a what-if needs
+   none for the future it imagines).
 5. Every sentence is one idea that can be drawn, none over 22 words.
-6. Each step raises the stakes; never 3 flat explaining sentences in a row.
-7. *Story:* 1 to 3 short quoted lines of dialogue, at the key turns (they turn the camera to faces). Real quotes only
-   when sourced.
-8. *Story:* a real turn or irony in the last fifth that the title does not give away.
+6. *Story:* each step raises the stakes; never 3 flat explaining sentences in a row.
+7. *Story:* 1 to 3 short quoted lines at the key turns (they turn the camera to faces), each a real quote with its
+   source (`references/story.md`: never invent a quote); with none on record, skip this line. A what-if's lines are the
+   viewer's own ("you say...").
+8. *Story:* a real turn or irony in the last quarter that the title, the cover frame and the early captions do not give away.
 9. The last line is quotable, under 20 words, no moral lecture, no call to action.
 10. One feeling runs through the film (dread, awe, outrage, satisfaction).
 11. It reads aloud smoothly: numbers written as spoken when they could be misread, no tongue twisters.

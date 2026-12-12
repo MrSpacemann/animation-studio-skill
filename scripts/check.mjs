@@ -21,7 +21,9 @@
 //   black frames              warn  frames ≥ 98 % near-black when the film's ground is not dark: a scene that failed to
 //                                   draw or a cut to nothing (both release checks from Finn Ardley's kit, 12 Dec 2026)
 //
-// The ground is the film's palette.ground when declared, else each frame's most common colour. Exit 1 when a FAIL line
+// The ground is the film's declared ground (palette.ground and the colours in defineFilm({ background })), the one that
+// covers most of each frame (declared order when none covers 1 %); with none declared, each frame's most common colour (for black frames: the
+// film's, by a light-or-dark vote across the samples). Exit 1 when a FAIL line
 // is printed, else 0.
 import { createHash } from 'node:crypto';
 import { existsSync, realpathSync, writeFileSync } from 'node:fs';
@@ -171,20 +173,47 @@ export function modeColour(rgb) {
 }
 
 /**
+ * The ground a frame is judged against. Declared grounds: the one that covers the most of the caption-free frame (pixels
+ * within `tol`, each counted for its nearest declared ground) goes first, so a film that moves between places is judged
+ * in each place against that place, even in a close-up where a face is the biggest colour. When none covers 1 % (a frame
+ * that failed to draw), the declared order stands. None declared: the frame's most common colour.
+ */
+export function frameGround(rgb, declaredGround, tol, others = []) {
+  if (!declaredGround) return modeColour(rgb);
+  const n = new Array(declaredGround.length).fill(0), t2 = tol * tol;
+  for (let i = 0; i < rgb.length; i += 3) {
+    let best = -1, bd = t2;
+    for (let k = 0; k < declaredGround.length; k++) {
+      const d = dist2(rgb[i], rgb[i + 1], rgb[i + 2], declaredGround[k]);
+      if (d <= bd) { bd = d; best = k; }
+    }
+    // a pixel nearer another palette colour is drawing (a navy coat beside a navy night), as in groundTest
+    if (best >= 0 && !others.some((o) => dist2(rgb[i], rgb[i + 1], rgb[i + 2], o) < bd)) n[best]++;
+  }
+  let top = 0;
+  for (let k = 1; k < n.length; k++) if (n[k] > n[top]) top = k;
+  if (n[top] < 0.01 * (rgb.length / 3)) return declaredGround;
+  return [declaredGround[top], ...declaredGround.filter((_, k) => k !== top)];
+}
+
+/**
  * The samples that are near-black on a film whose ground is light. Each sample is { t, ground, dark }: that frame's
  * own ground (declared, or its most common colour) and its darkShare. A black frame's own most common colour is black,
- * so the film's ground is the declared one, or else the ground most samples share; a film on a dark ground has none.
+ * so with declared grounds each sample is judged by its own nearest one, and otherwise the film counts as light when
+ * most samples' grounds are light; a dark film has none.
  */
 export function blackFrames(samples, declaredGround = null, share = BLACK_SHARE) {
-  let ground = declaredGround;
-  if (!ground) {
-    const n = new Map();
-    for (const s of samples) { const k = mainGround(s.ground).join(); n.set(k, (n.get(k) ?? 0) + 1); }
-    const top = [...n].sort((a, b) => b[1] - a[1])[0];
-    if (!top) return [];
-    ground = top[0].split(',').map(Number);
+  if (!samples.length) return [];
+  if (declaredGround) {
+    // each sample's ground is the declared one that covers most of it: a black frame in a film with a dark place is
+    // that place, on purpose; with only light grounds it is a frame that failed to draw
+    return samples.filter((s) => s.dark >= share && lum(...mainGround(s.ground)) > 0.05).map((s) => s.t);
+  } else {
+    // vote light against dark, not on exact colours: a light ground's mode drifts by a unit or two between frames,
+    // while black frames all agree, so an exact vote can let a few black frames outvote the film; a tie counts as dark
+    const light = samples.filter((s) => lum(...mainGround(s.ground)) > 0.05).length;
+    if (light * 2 <= samples.length) return [];
   }
-  if (lum(...mainGround(ground)) <= 0.05) return [];
   return samples.filter((s) => s.dark >= share).map((s) => s.t);
 }
 
@@ -309,7 +338,9 @@ async function main() {
     const samples = [...times].sort((a, b) => a - b);
     // background = ground plus what the film names in defineFilm({ background }); every other palette colour is drawing
     const bg = new Set(info.background ?? ['ground']);
-    const declaredGround = info.palette?.ground ? Object.entries(info.palette).filter(([k]) => bg.has(k)).map(([, v]) => hexToRgb(v)) : null;
+    // palette.ground first: the fallback order when no declared ground covers 1 % of a frame
+    const declaredGround = info.palette?.ground ? Object.entries(info.palette).filter(([k]) => bg.has(k))
+      .sort(([a], [b]) => (b === 'ground') - (a === 'ground')).map(([, v]) => hexToRgb(v)) : null;
     const others = info.palette ? Object.entries(info.palette).filter(([k]) => !bg.has(k)).map(([, v]) => hexToRgb(v)) : [];
     const dominants = [];
 
@@ -337,7 +368,7 @@ async function main() {
       await page.evaluate(() => { window.__hideCaptions = true; document.querySelectorAll('[data-captions]').forEach((l) => { l.dataset.checkWas = l.style.visibility; l.style.visibility = 'hidden'; }); });
       const bare = decodePng(await seekAndShoot(page, info, t, errors));
       await page.evaluate(() => { window.__hideCaptions = false; document.querySelectorAll('[data-captions]').forEach((l) => { l.style.visibility = l.dataset.checkWas ?? ''; delete l.dataset.checkWas; }); });
-      const ground = declaredGround ?? modeColour(bare.rgb);
+      const ground = frameGround(bare.rgb, declaredGround, tol, others);
       darks.push({ t, ground, dark: darkShare(full.rgb) });
       for (const b of boxes) {
         captionsSeen++;

@@ -118,6 +118,12 @@ draws each sample twice, with and without the caption layers, so it sees the dra
 | mostly empty | warn | over a fifth of the frames are ≥ 80 % ground |
 | phone-size separation | warn | at 360 px wide, under half of the drawing differs from the ground by 1.5:1 (outlines vanish on a phone) |
 | main fill vs ground | warn | in over a tenth of the frames, the drawing's largest colour is under 1.3:1 against the ground (the subject melts into the page) |
+| frozen picture | warn | the picture does not change for 2 s or more (a scene that stalled; a held last frame is fine) |
+| black frames | warn | a frame is ≥ 98 % near-black on a light ground (a scene that failed to draw, or a cut to nothing) |
+
+Every colour in `defineFilm({ background })` (a place's ground, grout, a paper's second tone) is a declared ground.
+Each frame is judged against the declared ground that covers most of it, so a face close-up in the night place is still
+judged against night; a frame where none covers 1 % is judged against `ground`.
 
 Run it on every draft and every format. Fix every FAIL; write a sentence in `NOTES.md` for every warn (fixed, or why
 it stays). Declare the palette with the colours that should appear exactly on screen (fills, ink, ground, accent),

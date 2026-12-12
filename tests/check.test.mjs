@@ -6,7 +6,7 @@ import { execFile } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { groundShare, overlapShare, phoneSeparation, nearestColours, offPalette, shadeOf, dominantDrawn, frameHash, frozenStretches, darkShare, blackFrames } from '../scripts/check.mjs';
+import { groundShare, overlapShare, phoneSeparation, nearestColours, offPalette, shadeOf, dominantDrawn, frameHash, frozenStretches, darkShare, blackFrames, frameGround } from '../scripts/check.mjs';
 
 const run = promisify(execFile);
 const here = dirname(fileURLToPath(import.meta.url));
@@ -134,8 +134,36 @@ test('black frames: found on a light film with no declared ground, never on a da
   // a black frame's own most common colour is black; the film's ground comes from the other samples
   const film = [{ t: 0, ground: light, dark: 0 }, { t: 1, ground: black, dark: 1 }, { t: 2, ground: light, dark: 0.1 }];
   assert.deepEqual(blackFrames(film), [1]);
-  assert.deepEqual(blackFrames(film, [light]), [1], 'a declared ground list works too');
+  assert.deepEqual(blackFrames(film.map((s) => ({ ...s, ground: [light] })), [light]), [1], 'a declared ground list works too');
   const night = [{ t: 0, ground: black, dark: 0.99 }, { t: 1, ground: black, dark: 1 }, { t: 2, ground: light, dark: 0 }];
   assert.deepEqual(blackFrames(night), [], 'a dark film is dark on purpose');
   assert.deepEqual(blackFrames([]), []);
+  // a light ground's mode drifts by a unit between frames; the black frames must not outvote it
+  const drift = [[250, 245, 235], [249, 245, 235], [250, 244, 235], [251, 245, 236]].map((g, i) => ({ t: i, ground: g, dark: 0 }));
+  assert.deepEqual(blackFrames([...drift, { t: 4, ground: black, dark: 1 }, { t: 5, ground: black, dark: 1 }]), [4, 5]);
+  // a film that opens on black: a tie is dark, more light frames is light
+  assert.deepEqual(blackFrames([{ t: 0, ground: black, dark: 1 }, { t: 1, ground: light, dark: 0 }]), []);
+  assert.deepEqual(blackFrames([{ t: 0, ground: black, dark: 1 }, ...drift]), [0]);
+  // two declared places, cream and a near-black night: a black frame in the night place is meant; with cream alone it is not
+  const cream = [245, 240, 230], nightSky = [10, 10, 14];
+  // a frame as pixels: frame([colour, count], ...)
+  const frame = (...parts) => parts.flatMap(([c, k]) => Array.from({ length: k }, () => c)).flat();
+  const placed = (px, dark, t) => ({ t, ground: frameGround(px, [cream, nightSky], 30), dark });
+  assert.deepEqual(blackFrames([placed(frame([cream, 10]), 0, 0), placed(frame([[0, 0, 0], 10]), 0.99, 1)], [cream, nightSky]), []);
+  assert.deepEqual(blackFrames([{ t: 0, ground: [cream], dark: 0 }, { t: 1, ground: [cream], dark: 0.99 }], [cream]), [1]);
+  // a dark second background colour that is not a place (grout): a failed black frame matches neither, so it still warns
+  const grout = [50, 45, 40], gp = (px, dark, t) => ({ t, ground: frameGround(px, [cream, grout], 30), dark });
+  assert.deepEqual(blackFrames([gp(frame([cream, 8], [grout, 2]), 0, 0), gp(frame([[0, 0, 0], 10]), 1, 1)], [cream, grout]), [1]);
+  // a big navy coat in the cream place is drawing, not the night place's ground: the frame keeps cream
+  const night2 = [20, 24, 48];
+  assert.deepEqual(frameGround(frame([[34, 38, 70], 55], [cream, 45]), [cream, night2], 20), [cream, night2]);
+  // the same coat as a palette drawing colour inside tol of night: still drawing, the frame keeps cream
+  const coat = [30, 34, 60];
+  assert.deepEqual(frameGround(frame([coat, 55], [cream, 45]), [cream, night2], 24, [coat]), [cream, night2]);
+  // a face close-up in the night place: the face is the biggest colour, the frame is still judged against night
+  assert.deepEqual(frameGround(frame([[224, 172, 140], 70], [[21, 24, 47], 30]), [cream, night2], 20), [night2, cream]);
+  // none declared: the frame's most common colour
+  assert.deepEqual(frameGround(frame([[1, 2, 3], 6], [cream, 4]), null, 20), [1, 2, 3]);
+  // three grounds: the one that covers most goes first, the rest keep their order
+  assert.deepEqual(frameGround(frame([grout, 6], [nightSky, 3], [[200, 0, 0], 1]), [cream, nightSky, grout], 20), [grout, cream, nightSky]);
 });

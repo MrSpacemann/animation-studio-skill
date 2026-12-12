@@ -110,13 +110,14 @@ every shot. Pick the angle the beat's feeling asks for (ZelvaStudio's grammar, `
 |---|---|
 | power, threat | low angle looking up at the one who has it |
 | helplessness, irony | high angle or straight down on the one who lacks it |
-| tension, a decision | slow push in to the face |
+| tension, a decision | a slow push in to the face across its one line, starting as the line starts (a few per film at most) |
 | a reveal, scale | pull back or pan across a wide shot (one or two per film is enough) |
 | who watches whom | over the shoulder, the near head soft |
 | a key object | extreme close-up (a coin, a fist, a bottle) |
 | shock | one fast push into the face; at most once or twice a film |
 
-A new place opens wide, then goes closer; back to wide when the place changes.
+A new place opens wide, then goes closer; back to wide when the place changes. In a pixel or PS1 kit a push is a
+cut to the closer framing.
 
 ## Driving other animation systems from t
 

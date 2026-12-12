@@ -23,8 +23,12 @@ A film that visits several places gives each one its own palette and keeps it ev
 the viewer knows where they are from colour alone (ZelvaStudio's desert mine: red outside, navy underground, teal
 underwater; `research/2026-12-12-zelvastyle.md`). The palette follows the feeling: cool for underground,
 underwater or night; red and orange for danger and fire; gold for relief and safety. Faces stay the warmest thing
-in every palette. Write it in `look.md` ("Colour by place") and list every place's colours in
-`defineFilm({ palette })`. A film in one place, or a launch film on one ground, skips this.
+in every palette. Write it in `look.md` ("Colour by place"), list every place's colours in
+`defineFilm({ palette })`, and call the main place's ground `ground` in the palette and list the other places' grounds in
+`defineFilm({ background: [...] })`, or `check.mjs` counts them as drawing and fails every caption over it (`references/render.md`).
+A place's ground is never used for drawing (the fire in the mine gets its own red, not the red ground outside), or the
+check counts that drawing as empty ground. A cool place keeps its contrast and a warm accent; the film as a whole never
+sits in one cold hue (`references/owner-taste.md`). A film in one place, or a launch film on one ground, skips this.
 
 ## Ranked for short explainers and product trailers
 
