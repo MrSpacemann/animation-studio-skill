@@ -29,19 +29,19 @@ labelled FEED ME DATA) → escalation → a wink at the end.
 
 **Same scene, many looks (tonistelk, 16 s):** a list film; the scene stays, the style changes per item.
 
-**The true story with a twist (ZelvaStudio, 50–70 s, hand-drawn; `research/2026-12-12-zelvastyle.md`):** start inside the most
+**The true story with a twist (ZelvaStudio, a hand-drawn look; their films run 90–105 s, the zelvastyle skill aims for 50–70 s; `research/2026-12-12-zelvastyle.md`):** start inside the most
 extreme moment, in the present tense, no names → a question the viewer needs answered ("So, what's in the
 bottle?") → who, where, what is at stake, with one hard fact → 3 to 5 escalation steps, each bigger, with a count or a
-clock ("Day six", "two down, four to go") → the turn, in the last quarter, not guessable from the title → one quotable
+clock ("Day six", "two down, four to go") → the turn, in the last fifth, not guessable from the title → one quotable
 last line that flips the opening. Share of the words: hook 10 %, setup 15 %, escalation 50 %, turn 15 %, last line
 10 %. Their best titles are one contradiction ("He Paid To Feed His Killers"); a plain hero story without a twist
-did a tenth as well.
+did under a tenth as well (their channel's view counts).
 
 ## Someone to follow
 
 Every reference has a character or one object the viewer follows through every scene (the raccoon, the muscle, the
 "you" of the what-if). With a character, come back to its face in close-up through the film, so the viewer always knows how it feels (true stories
-especially: ZelvaStudio shows the hero's face in six or more close-ups). Decide it in `brief.md` ("The idea") before the beats. A film with none reads as a slideshow of
+especially: one ZelvaStudio film shows the hero's face in at least six close-ups). Decide it in `brief.md` ("The idea") before the beats. A film with none reads as a slideshow of
 diagrams, however good each frame is (critic, example trailer: "no protagonist until 20 s").
 
 ## The explainer map (a 45–60 s voice-led film)
@@ -97,7 +97,7 @@ Score the voice script pass or fail before the storyboard, and rewrite until eve
 7. *Story:* 1 to 3 short quoted lines at the key turns (they turn the camera to faces), each a real quote with its
    source (`references/story.md`: never invent a quote); with none on record, skip this line. A what-if's lines are the
    viewer's own ("you say...").
-8. *Story:* a real turn or irony in the last quarter that the title, the cover frame and the early captions do not give away.
+8. *Story:* a real turn or irony in the last fifth that the title, the cover frame and the early captions do not give away.
 9. The last line is quotable, under 20 words, no moral lecture, no call to action.
 10. One feeling runs through the film (dread, awe, outrage, satisfaction).
 11. It reads aloud smoothly: numbers written as spoken when they could be misread, no tongue twisters.
