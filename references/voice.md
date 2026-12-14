@@ -19,6 +19,12 @@ speedy_devv). A voice is the owner's choice per film; a paid voice is worth it w
   audio against its script, the owner's own recording too.
 - **Also tied at the top:** Alibaba Qwen TTS (commercial terms unclear), ByteDance Seed TTS (cloned voices #1).
   Google Gemini TTS is strong and cheap but returns no timings. **Free:** Kokoro (local, word timings, clearly lower).
+- **Free timings for any recording (`--align <file> --local`, 14 Dec 2026):** NVIDIA's Parakeet TDT 0.6B v3 runs on
+  the Mac through sherpa-onnx (`vendor/local_words.py`, adapted from Artem Novitckii's MIT-licensed animation skills):
+  no key, no cost, nothing uploaded, 25 European languages (English and Danish among them). Set up once with
+  `bash scripts/setup-local-timings.sh` (Python 3.10+, about 490 MB). It hears the words and gives each a start; the
+  script's lines are matched to them as with the paid services. Use it for the owner's own recordings and for a Fish
+  take that came back without timings; ElevenLabs' forced alignment stays the option when a take is heard wrongly.
 - Gone: OpenAI TTS (shut down 6 Jan 2027), Hume's TTS API (ended 13 Nov 2026), PlayHT, Resemble.
 - **Confirmed by a real call (Fish, 2 Dec 2026):** the stream parses as documented: 4 lines, 36 words, 15.0 s of
   timings against 15.26 s of audio, words in order, captions word by word on the voice. Made with `--model s2.1-pro-free` (free, the previous
@@ -61,7 +67,7 @@ cap.showVoice(t, voice, { mode: 'words' });  // the line being spoken, revealed 
 - `showVoice` holds each line until the next starts. Word-by-word captions are a different device from the owner's
   read-twice rule: show the owner at the look stop which one the film uses.
 - A new take replaces `voice/voice.mp3` and `words.json` together, only once its timings are good. Audio that came
-  back without timings is kept as `voice/voice.untimed.mp3` (it was paid for); time it with `--align`.
+  back without timings is kept as `voice/voice.untimed.mp3` (it was paid for); time it with `--align ... --local`.
 - `render.mjs` picks up the voice by itself: the audio `voice/words.json` names (an `--align` take keeps its own file
   name), else `voice/voice.mp3`; `--voice file` overrides. It mixes it over `--audio` music, with the
   music 14 dB under the voice and the whole mix normalised to −14 LUFS.

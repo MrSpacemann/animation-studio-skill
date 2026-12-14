@@ -112,6 +112,7 @@ draws each sample twice, with and without the caption layers, so it sees the dra
 | Line | Level | What it means |
 |---|---|---|
 | caption over the drawing | FAIL | a caption's text box covers drawing (> 4 % of the box): moments, caption and box are printed |
+| caption in a covered zone | FAIL | 9:16 only: a caption's text enters what the app covers with its own text and buttons (top 14 %, bottom 20 %, sides 6 %, the button column on the lower right; `scripts/lib/safezone.mjs`) |
 | palette | FAIL | a colour in `defineFilm({ palette })` never renders exactly (±3 per channel) |
 | off-palette colours | warn | colours over 0.3 % of the pixels the palette does not name: a converted colour, a tint, or one to declare |
 | shades of palette colours | note | lit bands, grain or shadow of a palette colour (fine when the look means them) |

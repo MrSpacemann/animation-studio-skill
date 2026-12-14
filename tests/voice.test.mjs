@@ -5,12 +5,12 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { attachLines, wordsFromAlignment, parseFishStream, readKey } from '../scripts/voice.mjs';
+import { attachLines, wordsFromAlignment, parseFishStream, readKey, parseLocalWords, LOCAL_PYTHON } from '../scripts/voice.mjs';
 import { makeVoice } from '../lib/voice.js';
 
 const run = promisify(execFile);
@@ -221,4 +221,55 @@ test('an unknown Fish model stops at once (Fish would quietly fall back to anoth
   mkdirSync(film, { recursive: true });
   writeFileSync(join(film, 'voice.txt'), 'Your agent.\n');
   await assert.rejects(run(process.execPath, [join(here, '..', 'scripts', 'voice.mjs'), film, '--model', 's3-pr', '--api-base', base], { env: { ...process.env, FISH_API_KEY: 'fish-key' } }), /--model must be one of/);
+});
+
+test('parseLocalWords: the local timer\'s JSON becomes timed words; blanks and broken entries are dropped', () => {
+  assert.deepEqual(parseLocalWords('[{"text":"Ask","start":0,"end":0.4},{"text":" ","start":0.4,"end":0.5},{"text":"not","start":0.4},{"text":"you,","start":1.68,"end":2.08}]'),
+    [{ text: 'Ask', start: 0, end: 0.4 }, { text: 'you,', start: 1.68, end: 2.08 }]);
+  assert.throws(() => parseLocalWords('Traceback (most recent call last)'), /not JSON/);
+  assert.throws(() => parseLocalWords('{"words":[]}'), /no list/);
+});
+
+test('--align --local times a recording on this computer: no key, words.json from what the local timer heard', async () => {
+  const home = join(tmp, 'home-local');
+  const py = join(home, '.cache', 'animation-studio', 'timings', 'venv', 'bin', 'python');
+  mkdirSync(dirname(py), { recursive: true });
+  // a stand-in for the venv's python: prints what local_words.py prints, as heard (lower case, no apostrophe)
+  writeFileSync(py, '#!/bin/sh\necho \'[{"text":"your","start":0.1,"end":0.3},{"text":"agent.","start":0.3,"end":0.8},{"text":"its","start":1.0,"end":1.2},{"text":"pays.","start":1.2,"end":1.5}]\'\n');
+  chmodSync(py, 0o755);
+  const film = join(tmp, 'film-local');
+  mkdirSync(film, { recursive: true });
+  writeFileSync(join(film, 'voice.txt'), 'Your agent.\nIt\'s paid.\n');
+  const env = { ...process.env, HOME: home };
+  delete env.ELEVENLABS_API_KEY;
+  const { stdout } = await run(process.execPath, [join(here, '..', 'scripts', 'voice.mjs'), film, '--align', join(tmp, 'tone.mp3'), '--local'], { env });
+  assert.match(stdout, /2 lines/);
+  const j = JSON.parse(readFileSync(join(film, 'voice', 'words.json'), 'utf8'));
+  assert.equal(j.audio, 'tone.mp3');
+  assert.deepEqual(j.words.map((w) => [w.text, w.start]), [['Your', 0.1], ['agent.', 0.3], ["It's", 1], ['paid.', 1.2]]);
+  assert.ok(existsSync(join(film, 'voice', 'tone.mp3')));
+});
+
+test('--local without --align, or before the setup, stops with a plain message', async () => {
+  const film = join(tmp, 'film-local2');
+  mkdirSync(film, { recursive: true });
+  writeFileSync(join(film, 'voice.txt'), 'One line.\n');
+  const env = { ...process.env, HOME: join(tmp, 'home-empty') };
+  await assert.rejects(run(process.execPath, [join(here, '..', 'scripts', 'voice.mjs'), film, '--local'], { env }), /use it with --align/);
+  await assert.rejects(run(process.execPath, [join(here, '..', 'scripts', 'voice.mjs'), film, '--align', join(tmp, 'tone.mp3'), '--local'], { env }), /setup-local-timings\.sh/);
+  assert.ok(!existsSync(join(film, 'voice', 'words.json')));
+});
+
+// The real recogniser, only where setup-local-timings.sh has run (it brings its own test recordings).
+const realModel = join(dirname(dirname(dirname(LOCAL_PYTHON))), 'models', 'sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8');
+test('the real local timer hears an English test recording word by word', { skip: !existsSync(join(realModel, 'test_wavs', 'en.wav')) && 'local timings not set up' }, async () => {
+  const film = join(tmp, 'film-real');
+  mkdirSync(film, { recursive: true });
+  writeFileSync(join(film, 'voice.txt'), 'Ask not what your country can do for you,\nask what you can do for your country.\n');
+  await run(process.execPath, [join(here, '..', 'scripts', 'voice.mjs'), film, '--align', join(realModel, 'test_wavs', 'en.wav'), '--local']);
+  const j = JSON.parse(readFileSync(join(film, 'voice', 'words.json'), 'utf8'));
+  assert.equal(j.words.length, 17);
+  assert.equal(j.lines.length, 2);
+  assert.ok(j.lines[1].start > 1.5 && j.lines[1].start < 2.5, `second line starts at ${j.lines[1].start}`);
+  for (let i = 1; i < j.words.length; i++) assert.ok(j.words[i].start >= j.words[i - 1].start);
 });

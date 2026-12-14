@@ -104,8 +104,10 @@ Score the voice script pass or fail before the storyboard, and rewrite until eve
 
 ## Format and safe zones (9:16, 1080×1920)
 
-- The platform's own text covers about the bottom fifth; its buttons sit along the right edge (x above ~900).
-  Keep captions and key action out of both.
+- The app covers the top 14 % (269 px: the Reels header and account name), the bottom fifth (384 px: its caption and
+  account line), 6 % at each side (65 px) and, from 60 % down, the button column along the right edge (x above ~900).
+  Keep captions, faces and key action out of all of them (`scripts/lib/safezone.mjs`; Meta's Reels percentages).
+  `check.mjs` fails a caption that enters them; `sheet.mjs --safe` and the critic's `phone.jpg` tint them red.
 - Captions centred between 35 % and 65 % of the height; the subject above or below them, planned per beat in
   `beats.md` ("Text zone vs subject zone").
 - A 16:9 or 1:1 version is a second format of the same page (`defineFilm({ formats })`), framed for it, not a crop.

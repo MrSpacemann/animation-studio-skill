@@ -6,7 +6,7 @@
 // Writes <film>/critic/ (an earlier critic/ with a report.md is kept as critic-round<N>/; one nobody reported on is replaced):
 //   sheet.jpg     the film, one frame a second
 //   frames/       full-size key frames: frame 0, each line just after it lands (mark + 0.6 s), the last frame
-//   phone.jpg     the key frames at 360 px wide, side by side (what a phone shows)
+//   phone.jpg     the key frames at 360 px wide, side by side (what a phone shows; on 9:16 the app's covered zones in red)
 //   strips/       motion around every new line: 5 frames from 0.3 s before the mark to 0.7 s after it, left to right
 //                 (a critic of stills alone cannot see a caption that changes over the old picture, or a move that lags)
 //   refs/         frames from the chosen reference films' study packs (2 a film), or every image in a folder
@@ -66,7 +66,8 @@ Report, in this order:
 Check at least: text over the subject or outside the middle band (centre 35–65 % of the height); captions too long
 to read twice (2.5 s + 0.3 s per word); a new line that appears over the old picture, or a camera move that lags its
 line (the strips); the subject not separating from its background at phone size; frames that are mostly empty or
-mostly one colour; more than one accent colour or an accent used as decoration; glow, bloom, particles, lens flares or
+mostly one colour; on 9:16, a face, key object or word under the red zones of phone.jpg (what the app covers with
+its own text and buttons); more than one accent colour or an accent used as decoration; glow, bloom, particles, lens flares or
 gradients used as filler; a cold monochrome or murky low-contrast picture; anything that contradicts the style card's
 numbers; sentences that have no picture of their own; a picture that stays the same across two sentences; a weak
 first frame; an ending that does not land; a hand or prop passing through another object, or a contact that slides
@@ -122,7 +123,7 @@ async function main() {
     } else rmSync(dir, { recursive: true, force: true }); // nobody reported on it: replace it
   }
   mkdirSync(join(dir, 'refs'), { recursive: true });
-  const sheet = (folder, out, width, cols) => execFileSync(process.execPath, [join(HERE, 'sheet.mjs'), folder, '--out', out, '--width', String(width), '--cols', String(cols)], { stdio: 'ignore' });
+  const sheet = (folder, out, width, cols, safe = false) => execFileSync(process.execPath, [join(HERE, 'sheet.mjs'), folder, '--out', out, '--width', String(width), '--cols', String(cols), ...(safe ? ['--safe'] : [])], { stdio: 'ignore' });
   const summary = [];
 
   for (const fmt of formats) {
@@ -151,7 +152,7 @@ async function main() {
     mkdirSync(frames, { recursive: true });
     sheet(tmpDir('sheet', p.sheet), join(dir, `sheet${sfx}.jpg`), info.width >= info.height ? 320 : 200, 6);
     for (const t of p.key) cpSync(shot(t), join(frames, `still-${t.toFixed(2)}s.png`));
-    sheet(frames, join(dir, `phone${sfx}.jpg`), 360, Math.min(6, p.key.length));
+    sheet(frames, join(dir, `phone${sfx}.jpg`), 360, Math.min(6, p.key.length), true); // 9:16 frames get the covered zones in red
     if (p.strips.length) mkdirSync(strips, { recursive: true });
     for (const s of p.strips) sheet(tmpDir(`strip-${s.mark}`, s.times), join(strips, `strip-${s.mark.toFixed(2)}s.jpg`), 384, 5);
     summary.push(`${tag || info.format || `${info.width}×${info.height}`}: ${p.sheet.length} sheet frames, ${p.key.length} key frames, ${p.strips.length} strips`);

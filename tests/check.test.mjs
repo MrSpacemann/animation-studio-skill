@@ -31,6 +31,20 @@ test('a clean film passes; a mostly empty frame and low phone-size separation ar
   assert.match(r.out, /ok\s+palette/);
 });
 
+test('on 9:16, a caption in the app\'s covered zones fails and names the zone; a caption in the middle band passes', async () => {
+  const r = await check([fx('check-safezone')]);
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /FAIL\s+caption in a covered zone: 1 moment/);
+  assert.match(r.out, /"High up\."\s+enters the top bar/);
+  assert.doesNotMatch(r.out, /"In the middle\."/);
+  assert.match(r.out, /ok\s+caption over the drawing/);
+});
+
+test('a 16:9 film has no covered-zone line', async () => {
+  const r = await check([fx('check-clean')]);
+  assert.doesNotMatch(r.out, /covered zone/);
+});
+
 test('a declared colour that never renders fails and names the colour that rendered instead', async () => {
   const r = await check([fx('check-palette')]);
   assert.equal(r.code, 1, r.out);

@@ -13,7 +13,7 @@ node scripts/critic-pack.mjs <film> --refs <study pack ids, e.g. DfhNx3Lh0GP,DgM
 ```
 
 It writes `critic/`: `sheet.jpg` (one frame a second), `frames/` (frame 0, each line just after it lands, the last
-frame), `phone.jpg` (those at 360 px wide), `strips/` (five frames around every new line: a critic of stills cannot see
+frame), `phone.jpg` (those at 360 px wide; on 9:16 frames, what the app covers is tinted red), `strips/` (five frames around every new line: a critic of stills cannot see
 a caption that changes over the old picture or a move that lags its line), `refs/` (two frames from each reference
 film's study pack), `brief.md` (the beat table and the look card's numbers, nothing else) and `prompt.md`. Run
 `check.mjs` first: send the critic only films whose FAIL lines are fixed, so it spends its eyes on taste.

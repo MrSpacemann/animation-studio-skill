@@ -90,12 +90,12 @@ open-licence fonts in `lib/fonts/`.
 | New film | `node scripts/new-film.mjs <name> --recipe launch --format 16:9,1:1` (`--dir` for another folder than ~/animation-films) |
 | Storyboard (Stop 1) | `node scripts/storyboard.mjs <film>` |
 | Stills / draft / final | `node scripts/render.mjs <film> --stills 0.5,4,9.2` · `--draft` · `--blur 8 --audio <track> --audio-from s`, each with `--format 1x1` for another format (`sound/effects.json` is mixed in; `--no-effects` leaves it out) |
-| Automatic checks | `node scripts/check.mjs <film> [--format 1x1]` (caption over drawing, palette, off-palette colours, empty frames, phone-size separation, frozen picture, black frames) |
+| Automatic checks | `node scripts/check.mjs <film> [--format 1x1]` (caption over drawing, caption in the app's covered zones on 9:16, palette, off-palette colours, empty frames, phone-size separation, frozen picture, black frames) |
 | Critic's folder | `node scripts/critic-pack.mjs <film> --refs <study pack ids> [--format 16x9,1x1] [--stills t,t]` then send `critic/prompt.md` to a fresh Opus subagent |
 | Music | `node scripts/music.mjs fit <film> --track a.mp3` · `node scripts/music.mjs previews <film> --tracks a.mp3,b.mp3,c.mp3` |
-| Voice with word timings | `node scripts/voice.mjs <film> --voice-id <id>` (Fish Audio S3 Pro; `--service elevenlabs`, or `--align <recording>`) |
+| Voice with word timings | `node scripts/voice.mjs <film> --voice-id <id>` (Fish Audio S3 Pro; `--service elevenlabs`, or `--align <recording> --local` to time a recording free on the Mac: once `bash scripts/setup-local-timings.sh`) |
 | Measure against references | `node scripts/compare.mjs <film.mp4> --refs <pack or id>,<pack or id>` (same format and brightness as the film) |
-| A sheet of images | `node scripts/sheet.mjs <folder> --out <sheet.jpg> --width 360` |
+| A sheet of images | `node scripts/sheet.mjs <folder> --out <sheet.jpg> --width 360` (`--safe` tints what the app covers on 9:16) |
 | Study a reference | `python3 vendor/youtube_study.py '<url>'` (or `--from-file <video.mp4>`; `references/study.md`) |
 
 The film page contract (every frame a pure function of `t`, offline, the determinism check, formats) and every

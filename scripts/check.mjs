@@ -8,6 +8,8 @@
 // ([data-captions]; lib/captions.js marks its own) hidden, to see the drawing underneath.
 //
 //   caption over the drawing  FAIL  a caption's text box covers drawing (pixels that are not the ground): > 4 % of the box
+//   caption in a covered zone FAIL  9:16 only: a caption's text enters what the app covers (top 14 %, bottom 20 %, the
+//                                   side 6 %, the button column on the lower right; scripts/lib/safezone.mjs)
 //   palette                   FAIL  a colour the film declares (defineFilm({ palette })) never renders exactly (±3 per
 //                                   channel); the report names the common colour nearest to it
 //   off-palette colours       warn  colours rendered over 0.3 % of the pixels that the palette does not name. A colour-
@@ -33,6 +35,7 @@ import { parseArgs } from 'node:util';
 import { formatKey } from '../lib/film.js';
 import { decodePng, openFilm, seekAndShoot } from './lib/frames.mjs';
 import { acquireRenderLock } from './lib/guards.mjs';
+import { isPortrait, zonesEntered } from './lib/safezone.mjs';
 
 export const FROZEN_WARN_S = 2, BLACK_SHARE = 0.98, NEAR_BLACK = 16;
 export const OVERLAP_FAIL = 0.04, EMPTY_WARN = 0.8, SEPARATION_WARN = 0.5, PHONE_WIDTH = 360, CONTRAST_MIN = 1.5, FILL_COVERAGE = 0.25, FILL_CONTRAST = 1.3;
@@ -346,6 +349,7 @@ async function main() {
 
     const counts = new Map();
     let total = 0, captionsSeen = 0;
+    const portrait = isPortrait(info.width, info.height), covered = [];
     const overlaps = [], empties = [], seps = [], prints = [], darks = [];
     for (const t of samples) {
       const full = decodePng(await seekAndShoot(page, info, t, errors));
@@ -380,6 +384,8 @@ async function main() {
         }
         const share = area ? drawn / area : 0;
         if (share > OVERLAP_FAIL) overlaps.push({ t, text: b.text, share, box: [x0, y0, x1, y1].map(Math.round) });
+        const zones = portrait ? [...new Set(b.rects.flatMap((r) => zonesEntered(r, info.width, info.height)))] : [];
+        if (zones.length) covered.push({ t, text: b.text, zones, box: [x0, y0, x1, y1].map(Math.round) });
       }
       empties.push({ t, share: groundShare(bare.rgb, ground, tol, others) });
       const s = phoneSeparation(bare.rgb, bare.width, bare.height, ground, tol, PHONE_WIDTH, others);
@@ -403,6 +409,19 @@ async function main() {
       }
       say('FAIL', 'caption over the drawing', `${ranges.length} moment${ranges.length > 1 ? 's' : ''}`);
       for (const r of ranges) lines.push(`        ${r.from.toFixed(2)}${r.to > r.from ? `–${r.to.toFixed(2)}` : ''} s  "${r.text.replace(/\s+/g, ' ').trim()}"  up to ${pct(r.worst)} of its text box covers drawing (x ${r.box[0]}–${r.box[2]}, y ${r.box[1]}–${r.box[3]})`);
+    }
+    if (portrait && captionsSeen) {
+      if (!covered.length) say('ok', 'caption in a covered zone', 'every caption stays clear of the app\'s own text and buttons');
+      else {
+        const ranges = [];
+        for (const c of covered) {
+          const last = ranges[ranges.length - 1];
+          if (last && last.text === c.text && c.t - last.to <= 1 / fps + 0.35) { last.to = c.t; for (const z of c.zones) if (!last.zones.includes(z)) last.zones.push(z); }
+          else ranges.push({ text: c.text, from: c.t, to: c.t, zones: [...c.zones], box: c.box });
+        }
+        say('FAIL', 'caption in a covered zone', `${ranges.length} moment${ranges.length > 1 ? 's' : ''} where the app's own text or buttons would cover a caption`);
+        for (const r of ranges) lines.push(`        ${r.from.toFixed(2)}${r.to > r.from ? `–${r.to.toFixed(2)}` : ''} s  "${r.text.replace(/\s+/g, ' ').trim()}"  enters the ${r.zones.join(', ')} (x ${r.box[0]}–${r.box[2]}, y ${r.box[1]}–${r.box[3]})`);
+      }
     }
     let palette = null;
     if (!info.palette) say('warn', 'palette', 'the film declares none (defineFilm({ palette: { ground, ink, ... } }) with the look card\'s exact colours), so colours were not checked');
@@ -448,7 +467,7 @@ async function main() {
       : `no stretch of ${FROZEN_WARN_S} s or more without change`);
     if (blacks.length) say('warn', 'black frames', `${blacks.length} frame${blacks.length > 1 ? 's are' : ' is'} ≥ ${pct(BLACK_SHARE)} near-black on a light ground (first at ${blacks[0].toFixed(2)} s): a scene that failed to draw, or a cut to nothing`);
     console.log(lines.join('\n'));
-    if (values.json) writeFileSync(resolve(values.json), JSON.stringify({ film: target, format: format ?? info.format, samples: samples.length, overlaps, palette, offPalette: info.palette ? offPalette(counts, total, info.palette) : null, empties, separation: seps, mainFill: dominants, frozen, blackFrames: blacks }, null, 1));
+    if (values.json) writeFileSync(resolve(values.json), JSON.stringify({ film: target, format: format ?? info.format, samples: samples.length, overlaps, coveredZones: covered, palette, offPalette: info.palette ? offPalette(counts, total, info.palette) : null, empties, separation: seps, mainFill: dominants, frozen, blackFrames: blacks }, null, 1));
     process.exitCode = fails.length ? 1 : 0;
   } finally {
     if (session) await session.close();

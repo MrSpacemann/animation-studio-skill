@@ -4,10 +4,13 @@
 //   node scripts/voice.mjs <film> [--voice-id ID] [--script voice.txt]                          generate with Fish Audio S3 Pro
 //   node scripts/voice.mjs <film> --service elevenlabs --voice-id ID [--model eleven_v4]           generate with ElevenLabs
 //   node scripts/voice.mjs <film> --align <recording.wav|mp3> [--script voice.txt]             time a recording you made
+//   node scripts/voice.mjs <film> --align <recording.wav|mp3> --local                         the same, free, on this computer
 //
 // Fish Audio is the default (owner, 2 Dec 2026): its S3 Pro ties Eleven v4 in blind tests (Artificial Analysis, 1342 ± 20
 // against 1340 ± 14) at about a fifth of the price, pay as you go, with word timestamps (references/voice.md).
-// --align uses ElevenLabs' forced alignment (Fish has none that we found), so it needs the ElevenLabs key.
+// --align uses ElevenLabs' forced alignment (Fish has none that we found), so it needs the ElevenLabs key. With --local it
+// runs NVIDIA's Parakeet on this computer instead (vendor/local_words.py; set up once with scripts/setup-local-timings.sh):
+// no key, no cost, nothing uploaded, 25 European languages.
 //
 // Input: <film>/voice.txt, one spoken sentence per line (a beat each). Delivery tags such as [excited] or
 // [whispering] may sit in a line (both services take them); they are spoken as direction, never shown or timed as words.
@@ -25,9 +28,10 @@
 // audio_base64 + alignment {characters, character_start_times_seconds, character_end_times_seconds}) and
 // POST /v1/forced-alignment (multipart file + text → words [{text, start, end, loss}]). Whether v4 also answers on the
 // older /v1/text-to-speech/{voice}/with-timestamps was not confirmed; this script does not use it.
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { basename, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
@@ -152,6 +156,27 @@ export function attachLines(scriptLines, timed) {
 }
 const round = (x) => Math.round(x * 1000) / 1000;
 
+/** Where setup-local-timings.sh puts the Python environment for --local. */
+export const LOCAL_PYTHON = join(homedir(), '.cache', 'animation-studio', 'timings', 'venv', 'bin', 'python');
+
+/** vendor/local_words.py's output (JSON [{ text, start, end }]) → timed words, checked; the same shape the services give. */
+export function parseLocalWords(stdout) {
+  let j;
+  try { j = JSON.parse(String(stdout)); } catch { throw new Error('The local word timer printed something that is not JSON.'); }
+  if (!Array.isArray(j)) throw new Error('The local word timer gave no list of words.');
+  return j.filter((w) => /\S/.test(w?.text ?? '') && Number.isFinite(w.start) && Number.isFinite(w.end))
+    .map((w) => ({ text: String(w.text).trim(), start: w.start, end: w.end }));
+}
+
+/** Times a recording on this computer (Parakeet via sherpa-onnx). Returns timed words as heard. */
+export function localTimings(rec, { python = LOCAL_PYTHON } = {}) {
+  if (!existsSync(python)) throw new Error('Free local timings are not set up yet: run  bash scripts/setup-local-timings.sh  once (about 490 MB).');
+  const script = join(dirname(fileURLToPath(import.meta.url)), '..', 'vendor', 'local_words.py');
+  const r = spawnSync(python, ['-I', script, rec], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (r.status !== 0) throw new Error(`The local word timer stopped: ${(r.stderr || r.stdout || '').trim().slice(-400)}`);
+  return parseLocalWords(r.stdout);
+}
+
 async function post(url, key, body, isForm = false) {
   const res = await fetch(url, {
     method: 'POST',
@@ -167,10 +192,11 @@ async function main() {
   const { values, positionals } = parseArgs({ args: process.argv.slice(2), allowPositionals: true, options: {
     'voice-id': { type: 'string' }, model: { type: 'string' }, script: { type: 'string', default: 'voice.txt' },
     align: { type: 'string' }, 'api-base': { type: 'string' }, seed: { type: 'string', default: '7' },
-    service: { type: 'string', default: 'fish' },
+    service: { type: 'string', default: 'fish' }, local: { type: 'boolean', default: false },
   } });
   const fail = (m) => { console.error(m); process.exit(1); };
-  if (positionals.length !== 1) fail('Usage: node scripts/voice.mjs <film> [--service fish|elevenlabs] [--voice-id ID] [--model s3-pro] | --align <recording>');
+  if (positionals.length !== 1) fail('Usage: node scripts/voice.mjs <film> [--service fish|elevenlabs] [--voice-id ID] [--model s3-pro] | --align <recording> [--local]');
+  if (values.local && !values.align) fail('--local times a recording you already have: use it with --align <recording>.');
   if (!SERVICES[values.service]) fail(`--service must be fish or elevenlabs, got ${values.service}`);
   const service = values.align ? 'elevenlabs' : values.service; // forced alignment is ElevenLabs'
   const sv = SERVICES[service];
@@ -184,7 +210,7 @@ async function main() {
   const scriptLines = readFileSync(scriptPath, 'utf8').split('\n').map((l) => l.trim()).filter(Boolean);
   const outDir = join(film, 'voice');
   mkdirSync(outDir, { recursive: true });
-  const key = readKey(service);
+  const key = values.local ? null : readKey(service);
   const base = (values['api-base'] ?? sv.base).replace(/\/$/, '');
   let timed, audioName, saveAudio;
 
@@ -193,11 +219,15 @@ async function main() {
     if (!existsSync(rec)) fail(`No recording at ${rec}`);
     const form = new FormData();
     const recBytes = readFileSync(rec); // read once: what is timed is what is saved
-    form.append('file', new Blob([recBytes]), basename(rec));
-    form.append('text', scriptLines.map(spokenText).join(' '));
-    const j = await post(`${base}/v1/forced-alignment`, key, form, true);
-    if (!Array.isArray(j.words)) fail('The alignment answer has no words list.');
-    timed = j.words.filter((w) => /\S/.test(w.text ?? '')).map((w) => ({ text: String(w.text).trim(), start: w.start, end: w.end }));
+    if (values.local) {
+      timed = localTimings(rec);
+    } else {
+      form.append('file', new Blob([recBytes]), basename(rec));
+      form.append('text', scriptLines.map(spokenText).join(' '));
+      const j = await post(`${base}/v1/forced-alignment`, key, form, true);
+      if (!Array.isArray(j.words)) fail('The alignment answer has no words list.');
+      timed = j.words.filter((w) => /\S/.test(w.text ?? '')).map((w) => ({ text: String(w.text).trim(), start: w.start, end: w.end }));
+    }
     // the kept-aside scratch file becomes the film's voice.mp3 once timed, so a later take can never overwrite a timed file
     audioName = basename(rec) === 'voice.untimed.mp3' ? 'voice.mp3' : basename(rec);
     saveAudio = () => { // only once its timings are good; written aside, then renamed, so a cut-off write never replaces a good file
@@ -219,7 +249,7 @@ async function main() {
     // Paid for, so saved at once, but aside: voice.mp3 + words.json stay a matching pair until the new timings are good.
     const untimed = join(outDir, 'voice.untimed.mp3');
     writeFileSync(untimed, audio);
-    if (!fishWords.length) fail(`Fish Audio sent audio but no timings. The audio is saved at ${untimed}; time it with: node scripts/voice.mjs ${film} --align ${untimed} (needs the ElevenLabs key)`);
+    if (!fishWords.length) fail(`Fish Audio sent audio but no timings. The audio is saved at ${untimed}; time it with: node scripts/voice.mjs ${film} --align ${untimed} --local (free, on this computer; or without --local, with the ElevenLabs key)`);
     audioName = 'voice.mp3';
     saveAudio = () => renameSync(untimed, join(outDir, audioName));
     timed = fishWords;
@@ -233,7 +263,7 @@ async function main() {
     // Paid for, so saved at once, but aside: voice.mp3 + words.json stay a matching pair until the new timings are good.
     const untimed = join(outDir, 'voice.untimed.mp3');
     writeFileSync(untimed, Buffer.from(j.audio_base64, 'base64'));
-    if (!j.alignment) fail(`The answer has audio but no timings. The audio is saved at ${untimed}; time it with: node scripts/voice.mjs ${film} --align ${untimed}`);
+    if (!j.alignment) fail(`The answer has audio but no timings. The audio is saved at ${untimed}; time it with: node scripts/voice.mjs ${film} --align ${untimed} --local`);
     audioName = 'voice.mp3';
     saveAudio = () => renameSync(untimed, join(outDir, audioName));
     timed = wordsFromAlignment(j.alignment);
