@@ -2,10 +2,12 @@
 # named character-assets, so later jobs can fetch them in one step without touching the git history.
 # - MakeHuman system assets: skins, hair, eyebrows, clothes, shoes (CC0, makehumancommunity.org)
 # - Quaternius Universal Animation Library, Standard: 45 humanoid moves (CC0, quaternius.com via opengameart.org)
-# Runs when this file changes on a push.
+# - MakeHuman faceunits01: the 52 face shapes (smile, frown, brows, jaw...) that MPFB uses for facial expressions (CC0)
+# Runs when this file changes on a push, or by hand.
 name: fetch-assets
 
 on:
+  workflow_dispatch:
   push:
     paths:
       - '.github/workflows/fetch-assets.yml'
@@ -35,6 +37,18 @@ jobs:
           ulink=$(grep -oE 'https://opengameart.org/sites/default/files/[^"]+\.zip' ual.html | head -1)
           echo "UAL zip: $ulink"
           curl -fL -A "$UA" "$ulink" -o universal_animation_library_standard.zip
+          curl -fsSL -A "$UA" https://static.makehumancommunity.org/assets/assetpacks.html -o packs.html
+          echo "faceunits links:"; grep -oiE 'href="[^"]*face[^"]*"' packs.html | sed 's/href="//;s/"$//' | sort -u | tee facelinks.txt
+          fpage=$(grep -i faceunits01 facelinks.txt | head -1)
+          case "$fpage" in http*) ;; /*) fpage="https://static.makehumancommunity.org$fpage" ;; *) fpage="https://static.makehumancommunity.org/assets/$fpage" ;; esac
+          echo "faceunits page: $fpage"
+          case "$fpage" in *.zip) flink="$fpage" ;; *)
+            curl -fsSL -A "$UA" "$fpage" -o face.html
+            flink=$(grep -oiE 'href="[^"]+\.zip"' face.html | sed 's/href="//;s/"$//' | head -1)
+            case "$flink" in http*) ;; /*) flink="https://static.makehumancommunity.org$flink" ;; *) flink="$(dirname "$fpage")/$flink" ;; esac ;;
+          esac
+          echo "faceunits zip: $flink"
+          curl -fL -A "$UA" "$flink" -o faceunits01.zip
           ls -la
           for z in *.zip; do echo "== $z"; unzip -l "$z" | tail -n +4 | awk '{print $1"\t"$4}' | grep -v '^\s*$' > "${z%.zip}.list.txt"; wc -l "${z%.zip}.list.txt"; done
       - name: Keep them as the character-assets release
