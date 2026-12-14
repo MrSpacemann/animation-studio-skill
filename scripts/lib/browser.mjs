@@ -67,8 +67,12 @@ export async function openFilmPage({ filmRoot, entry = 'index.html', width, heig
   const browser = await chromium.launch({
     executablePath: findChrome(),
     headless: true,
+    // GPU rasterization drew the same SVG frame three different ways over 12 fresh loads (anti-aliasing at the edges of a
+    // 190 px word, 6-10 pixels apart), so a render failed its two-loads check about half the time; CPU rasterization drew
+    // it the same 12 times out of 12, at the same speed (90 frames in 4.5 s both ways; 14 Dec 2026). WebGL (three.js)
+    // still runs on the GPU through ANGLE: this flag only moves the page's own painting.
     args: [
-      '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--use-angle=metal',
+      '--ignore-gpu-blocklist', '--disable-gpu-rasterization', '--use-angle=metal',
       '--force-color-profile=srgb', '--hide-scrollbars', '--mute-audio',
       '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
     ],
