@@ -1,0 +1,47 @@
+{
+  "job": {
+    "model": "google/nano-banana-3/edit",
+    "reference_key": "image_urls",
+    "reference_images": [
+      "tests/ai-video/hero-buzzcut-v3.png",
+      "characters/designs/built-to-run-forced-to-carry.jpg"
+    ],
+    "input": {
+      "prompt": "Edit Image 1 and change only the shirt print. Keep everything else exactly the same: the same man, face, buzz cut, stubble, crossed arms, pose, black t-shirt, supermarket aisle, lighting and rendering style. Remove the old chest print completely and replace it with the exact artwork from Image 2: the chrome text BUILT TO RUN on the first line and FORCED TO CARRY on the second line, with no full stops or dots after either line, plus its chrome orbit ring and sparkle stars, on a black shirt with no black box around the artwork. Make the print smaller than before: about 55 percent of the chest width, centered on the upper chest just below the collar, with clear black shirt fabric on both sides so the print stays well away from the armpits, sleeves and his crossed arms. The print follows the folds of the shirt and has the same low-resolution game texture look as the rest of the image.",
+      "aspect_ratio": "9:16",
+      "resolution": "2K",
+      "num_images": 2,
+      "thinking_level": "high",
+      "output_format": "png"
+    }
+  },
+  "result": {
+    "images": [
+      {
+        "url": "https://v3b.fal.media/files/b/0ab67255/kGlIkQNOccT0ULrnvIHoL_4hg6l8ab.png",
+        "content_type": "image/png",
+        "file_name": "kGlIkQNOccT0ULrnvIHoL_4hg6l8ab.png",
+        "file_size": null,
+        "width": 1530,
+        "height": 2720
+      },
+      {
+        "url": "https://v3b.fal.media/files/b/0ab67255/uNXeX5nXYmw9tkvUfxu16_BTMx6t13.png",
+        "content_type": "image/png",
+        "file_name": "uNXeX5nXYmw9tkvUfxu16_BTMx6t13.png",
+        "file_size": null,
+        "width": 1530,
+        "height": 2720
+      }
+    ],
+    "description": "",
+    "usage": {
+      "input_tokens": 4872,
+      "output_text_tokens": 7830,
+      "output_image_tokens": 3360,
+      "cost": 0.196266138
+    }
+  },
+  "seconds_waited": 32,
+  "request_id": "01a276d2-1cb0-7701-9243-7785d698b962"
+}
