@@ -1,0 +1,16 @@
+{
+  "model": "google/nano-banana-3/edit",
+  "reference_key": "image_urls",
+  "reference_images": [
+    "tests/ai-video/hero-buzzcut-v2.png",
+    "characters/designs/built-to-run-forced-to-carry.jpg"
+  ],
+  "input": {
+    "prompt": "Edit the man in Image 1 and keep him the same person: same dark buzz cut, same face shape, same light stubble, same black t-shirt with the exact chrome print from Image 2, same supermarket aisle with fluorescent ceiling tubes, arms crossed. Remove the black sweatband completely: show his bare forehead and the buzz cut hairline. Push him further into a real early 2000s PlayStation 2 cutscene character: a much wider, heavier square jaw and chin, a thick neck, a smug confident smirk with one eyebrow raised, intense half-lidded eyes, huge main character aura. Make the face and body clearly low-poly: visible flat polygon facets on the forehead, cheekbones, jaw, nose and arms, with hard edges between the facets. Warmer, slightly orange tanned skin, blurry low-resolution textures with blocky texels, flat bright even lighting with no real shadows, slightly aliased jagged edges, like a 640x480 PS2 screenshot scaled up. Vertical framing from the waist up, low camera angle looking slightly up at him. No sweatband, no headband, no text except the shirt print, no game UI.",
+    "aspect_ratio": "9:16",
+    "resolution": "2K",
+    "num_images": 2,
+    "thinking_level": "high",
+    "output_format": "png"
+  }
+}
