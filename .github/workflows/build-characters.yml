@@ -1,0 +1,92 @@
+# Builds every characters/<name>/spec.json into a rigged, animated .glb on GitHub's servers, attaches them to the
+# "characters" release, then renders the character test film with the first one and keeps it on the renders branch.
+# Uses Blender as a Python module (bpy from PyPI), MPFB (MakeHuman for Blender, fetched at a pinned commit, not kept
+# in this repo) and the CC0 parts in the character-assets release.
+name: build-characters
+
+on:
+  push:
+    paths:
+      - 'characters/**'
+      - 'lib/characters.js'
+      - 'templates/character-test/**'
+      - '.github/workflows/build-characters.yml'
+
+permissions:
+  contents: write # updates the characters release and the renders branch
+
+env:
+  MPFB_COMMIT: 0bf1118 # MPFB 2.0.18
+  BPY_VERSION: 5.3.1
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Blender (bpy) and image tools
+        run: |
+          pip install -q "bpy==$BPY_VERSION"
+          sudo apt-get update -q && sudo apt-get install -y -q imagemagick ffmpeg
+      - name: MPFB
+        run: |
+          git clone -q https://github.com/makehumancommunity/mpfb2.git "$RUNNER_TEMP/mpfb2"
+          git -C "$RUNNER_TEMP/mpfb2" checkout -q "$MPFB_COMMIT"
+          (cd "$RUNNER_TEMP/mpfb2/src/mpfb" && zip -qr "$RUNNER_TEMP/mpfb.zip" . -x '*__pycache__*')
+          python -c "import bpy,sys; print(bpy.ops.extensions.package_install_files(filepath=sys.argv[1], repo='user_default', enable_on_install=True))" "$RUNNER_TEMP/mpfb.zip"
+      - name: CC0 parts from the character-assets release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download character-assets -R "$GITHUB_REPOSITORY" -D "$RUNNER_TEMP/assets" -p '*.zip'
+          DATA="$HOME/.config/blender/5.3/extensions/.user/user_default/mpfb/data"
+          mkdir -p "$DATA" && unzip -qo "$RUNNER_TEMP/assets/makehuman_system_assets.zip" -d "$DATA"
+          unzip -qo "$RUNNER_TEMP/assets/universal_animation_library_standard.zip" -d "$RUNNER_TEMP/ual"
+          echo "MPFB_DATA=$DATA" >> "$GITHUB_ENV"
+          echo "UAL_GLB=$(find "$RUNNER_TEMP/ual" -name '*Godot*.glb' | head -1)" >> "$GITHUB_ENV"
+      - name: Build the characters
+        run: |
+          mkdir -p characters/build "$RUNNER_TEMP/out"
+          characters/make_tee.sh "$MPFB_DATA" characters/designs/built-to-run-forced-to-carry.jpg characters/build/tee_built_to_run.png
+          for spec in characters/*/spec.json; do
+            name=$(basename "$(dirname "$spec")")
+            python characters/build_character.py "$spec" "$UAL_GLB" "characters/build/$name.glb" 2>&1 | grep -E "MOVE|WROTE|Error|Traceback|SystemExit" -A4
+            test -s "characters/build/$name.glb"
+          done
+      - name: Attach them to the characters release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view characters -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create characters -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
+              --title "Characters" --notes "Rigged, animated characters built from characters/*/spec.json by the build-characters workflow. CC0 parts."
+          gh release upload characters -R "$GITHUB_REPOSITORY" --clobber characters/build/*.glb
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Render the test film with the first character
+        run: |
+          first=$(ls characters/build/*.glb | head -1)
+          mkdir -p "$RUNNER_TEMP/film"
+          cp -R templates/character-test/. "$RUNNER_TEMP/film/"
+          cp "$first" "$RUNNER_TEMP/film/character.glb"
+          sed -i "s#const FILE = '/character.fbx'#const FILE = '/character.glb'#; s#const MOVE = undefined#const MOVE = 'Idle_Talking_Loop'#" "$RUNNER_TEMP/film/index.html"
+          node scripts/render.mjs "$RUNNER_TEMP/film/" --stills 0.5,2.5,4.5 --out "$RUNNER_TEMP/out/stills"
+          node scripts/render.mjs "$RUNNER_TEMP/film/" --draft --out "$RUNNER_TEMP/out/draft.mp4"
+      - name: Keep the latest render on the renders branch
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/out" || exit 0
+          printf 'Character build render at %s (run %s)\n' "${{ github.sha }}" "${{ github.run_id }}" > README.md
+          git init -q -b renders
+          git -c user.name=render-bot -c user.email=render-bot@users.noreply.github.com add -A
+          git -c user.name=render-bot -c user.email=render-bot@users.noreply.github.com commit -q -m "Render ${{ github.run_id }}"
+          git push -q -f "https://x-access-token:$TOKEN@github.com/${{ github.repository }}" renders

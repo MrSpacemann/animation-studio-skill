@@ -15,7 +15,8 @@ import * as THREE from 'three';
 import { defineFilm, track } from '/lib/film.js';
 import { loadCharacter } from '/lib/characters.js';
 
-const FILE = '/character.fbx'; // or '/character.glb' (the GitHub test render swaps this line to the test robot)
+const FILE = '/character.fbx'; // or '/character.glb' (the GitHub test renders swap this line)
+const MOVE = undefined; // a move name from the file, or undefined for its first move
 const W = 1080, H = 1920;
 
 const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
@@ -55,7 +56,7 @@ defineFilm({
     document.body.dataset.characterMoves = guy.moves.join(', ');
   },
   draw(t) {
-    guy.pose(t);
+    guy.pose(t, MOVE);
     // A slow push from a full-body shot to a medium shot, eye level.
     const push = track(t, [[0, 0], [5, 1, 'power1InOut']]);
     camera.position.set(0.35, 1.45, 4.6 - push * 1.6);
