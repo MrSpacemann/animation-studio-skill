@@ -28,7 +28,7 @@ contact sheet only); licence records; motion blur; the limiter tuned to −2 dBT
 
 ## arjun988/blender-skills (MIT, 7b6c2b1, 10 Dec 2026)
 
-95 skills for building game assets in Blender through the Blender MCP server (modelling, UVs, LODs, export to
+About 95 skills for building game assets in Blender through the Blender MCP server (modelling, UVs, LODs, export to
 Unity/Unreal, style and genre notes). Nothing for this skill: it makes no films, and its camera and console-era notes
-are one-liners (`visual-console-eras/references/ps1-ps2.md` is two sentences) that `references/threejs-craft.md`
+are one-liners (`.claude/skills/visual-console-eras/references/ps1-ps2.md` is two sentences) that `references/threejs-craft.md`
 covers in more depth.
