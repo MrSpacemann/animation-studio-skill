@@ -1,0 +1,37 @@
+{
+  "name": "Dre",
+  "body": {
+    "gender": 1.0,
+    "age": 0.5,
+    "muscle": 1.0,
+    "weight": 0.75,
+    "height": 0.75,
+    "proportions": 1.0,
+    "african": 1.0,
+    "asian": 0.0,
+    "caucasian": 0.0
+  },
+  "skin": "young_african_male.mhmat",
+  "hair": "short04.mhclo",
+  "eyebrows": "eyebrow006.mhclo",
+  "clothes": [
+    "male_casualsuit06.mhclo",
+    "shoes05.mhclo"
+  ],
+  "textures": {
+    "male_casualsuit06_diffuse.png": "../build/tee_built_to_run.png"
+  },
+  "texture_size": 1024,
+  "moves": [
+    "Idle_Loop",
+    "Idle_Talking_Loop",
+    "Walk_Loop",
+    "Jog_Fwd_Loop",
+    "Dance_Loop",
+    "Punch_Cross",
+    "PickUp_Table",
+    "Interact",
+    "Sitting_Idle_Loop",
+    "Sitting_Talking_Loop"
+  ]
+}

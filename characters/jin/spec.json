@@ -1,0 +1,37 @@
+{
+  "name": "Jin",
+  "body": {
+    "gender": 1.0,
+    "age": 0.45,
+    "muscle": 0.9,
+    "weight": 0.5,
+    "height": 0.62,
+    "proportions": 0.9,
+    "african": 0.0,
+    "asian": 1.0,
+    "caucasian": 0.0
+  },
+  "skin": "young_asian_male.mhmat",
+  "hair": "short03.mhclo",
+  "eyebrows": "eyebrow010.mhclo",
+  "clothes": [
+    "male_casualsuit06.mhclo",
+    "shoes05.mhclo"
+  ],
+  "textures": {
+    "male_casualsuit06_diffuse.png": "../build/tee_built_to_run.png"
+  },
+  "texture_size": 1024,
+  "moves": [
+    "Idle_Loop",
+    "Idle_Talking_Loop",
+    "Walk_Loop",
+    "Jog_Fwd_Loop",
+    "Dance_Loop",
+    "Punch_Cross",
+    "PickUp_Table",
+    "Interact",
+    "Sitting_Idle_Loop",
+    "Sitting_Talking_Loop"
+  ]
+}

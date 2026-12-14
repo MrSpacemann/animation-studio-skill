@@ -60,6 +60,26 @@ maxsize = spec.get("texture_size", 1024)
 for im in bpy.data.images:
     if im.size[0] > maxsize: im.scale(maxsize, maxsize)
 
+# Transparency: hair, eyebrows and eyelashes get a cut-out (glTF MASK), everything else is solid. Left as MPFB makes them,
+# every material exports as see-through (BLEND), and web renderers then draw the face parts in the wrong order.
+cutout = {os.path.splitext(f)[0] for f in (spec["hair"], spec.get("eyebrows", "eyebrow001.mhclo"), "eyelashes01.mhclo")}
+for o in meshes:
+    for slot in o.material_slots:
+        mat = slot.material
+        if not mat or not mat.use_nodes: continue
+        bsdf = next((n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+        if bsdf is None: continue
+        alpha = bsdf.inputs["Alpha"]
+        links = list(alpha.links)
+        if any(mat.name.endswith(c) or c in o.name for c in cutout) and links:
+            src_socket = links[0].from_socket
+            for l in links: mat.node_tree.links.remove(l)
+            rnd = mat.node_tree.nodes.new("ShaderNodeMath"); rnd.operation = 'ROUND'
+            mat.node_tree.links.new(src_socket, rnd.inputs[0]); mat.node_tree.links.new(rnd.outputs[0], alpha)
+        else:
+            for l in links: mat.node_tree.links.remove(l)
+            alpha.default_value = 1.0
+
 # 4. Moves: retarget the Universal Animation Library clips onto the game_engine rig
 before = set(bpy.data.objects)
 bpy.ops.import_scene.gltf(filepath=ual_path)
