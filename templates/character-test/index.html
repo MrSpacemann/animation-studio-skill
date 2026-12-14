@@ -49,6 +49,7 @@ defineFilm({
   width: W, height: H, duration: 5, fps: 30,
   async setup() {
     guy = await loadCharacter(FILE, { height: 1.8 });
+    if (!guy.moves.length) throw new Error(`${FILE} has no move in it, so the character would stand frozen. On Mixamo, click a move under Animations, then press Download.`);
     scene.add(guy.root);
     document.body.dataset.characterTriangles = String(guy.triangles);
     document.body.dataset.characterMoves = guy.moves.join(', ');
