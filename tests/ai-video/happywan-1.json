@@ -1,8 +1,11 @@
 {
   "model": "alibaba/happy-wan/reference-to-video",
-  "reference_images": ["tests/ai-video/kai-code-render.jpg", "characters/designs/built-to-run-forced-to-carry.jpg"],
+  "reference_images": [
+    "tests/ai-video/kai-code-render.jpg",
+    "characters/designs/built-to-run-forced-to-carry.jpg"
+  ],
   "input": {
-    "prompt": "A PlayStation 2 era video game cutscene. Low-poly 3D characters with chunky, slightly pixelated textures and hard-edged hair, warm fluorescent light in a supermarket aisle with a tiled ceiling and packed shelves. The man from Image 1, rebuilt as a confident low-poly game hero with a strong jaw, wears a black t-shirt with the exact print from Image 2 on the chest, the text readable. Low camera angle, medium close-up, vertical framing. He looks at the camera, smirks, raises one eyebrow and says in a deep, smug voice: \"Built to run. Forced to carry.\" Then he shrugs.",
+    "prompt": "A PlayStation 2 era survival horror video game cutscene. Low-poly 3D characters with chunky, slightly pixelated textures and hard-edged hair. A trashed supermarket aisle in a zombie apocalypse: flickering warm fluorescent lights, a tiled ceiling, knocked-over shelves, scattered cans on the checkered floor. The man from Image 1, rebuilt as a confident low-poly game hero with a strong jaw and blond hair, sprints straight toward the camera down the aisle. Over his right shoulder he carries an exhausted, out-of-breath bodybuilder in a tank top in a fireman's carry. He wears a black t-shirt with the exact print from Image 2 on the chest, the text readable. Behind them, a crowd of slow low-poly zombies with grey skin stumbles after them. Low camera angle, vertical framing, the camera tracks backward in front of him. Mid-sprint he looks into the camera, deadpan and not out of breath at all, and says in a deep, calm voice: \"Built to run. Forced to carry.\"",
     "resolution": "720p",
     "aspect_ratio": "9:16",
     "duration": 5,
