@@ -1,0 +1,15 @@
+{
+  "model": "google/nano-banana-3/edit",
+  "reference_key": "image_urls",
+  "reference_images": [
+    "characters/designs/built-to-run-forced-to-carry.jpg"
+  ],
+  "input": {
+    "prompt": "Three in-game cutscene screenshots from an early 2000s PlayStation 2 game, placed side by side in one wide image, each showing a different version of the same hero from the waist up, standing in a brightly lit supermarket aisle with packed shelves and a white tiled ceiling with long fluorescent tubes. Low camera angle looking slightly up at him. The hero is a hybrid athlete who runs and lifts: mid 20s, lean and muscular with broad shoulders and defined arms, not a bulky bodybuilder. Exaggerated 2000s video game protagonist features: a very wide square jaw, thick neck, high cheekbones, tanned slightly orange skin, an intense half-lidded stare, a smug confident smirk with one eyebrow raised, arms crossed. He has huge main character aura, like he already knows he won. All three wear the same fitted black t-shirt with the exact chrome print from Image 1 across the chest. Left: messy swept-back blond hair, blue eyes. Middle: dark buzz cut, light stubble, black sweatband on his forehead. Right: brown hair in a short slick mullet, thin chain necklace. Rendering must look like a real PS2 screenshot upscaled from 640x480: low-poly models with clearly visible flat polygon facets on the face, jaw, nose and muscles, hair built from a few chunky flat polygon cards with hard jagged edges, blurry low-resolution textures with visible blocky texels, slightly aliased jagged edges, flat bright even lighting with no real shadows, a soft warm color cast, slightly washed out colors. Not modern 3D, not Fortnite, not Pixar, not concept art, not a painting: no smooth skin, no detailed pores, no depth of field, no motion blur, no film grain, no rim light. No text, labels or game UI anywhere except the shirt print.",
+    "aspect_ratio": "16:9",
+    "resolution": "2K",
+    "num_images": 1,
+    "thinking_level": "high",
+    "output_format": "png"
+  }
+}
