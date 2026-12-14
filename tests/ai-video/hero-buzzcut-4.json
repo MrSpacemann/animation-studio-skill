@@ -1,0 +1,16 @@
+{
+  "model": "google/nano-banana-3/edit",
+  "reference_key": "image_urls",
+  "reference_images": [
+    "tests/ai-video/hero-buzzcut-v3.png",
+    "characters/designs/built-to-run-forced-to-carry.jpg"
+  ],
+  "input": {
+    "prompt": "Edit Image 1 and change only the shirt print. Keep everything else exactly the same: the same man, face, buzz cut, stubble, crossed arms, pose, black t-shirt, supermarket aisle, lighting and rendering style. Remove the old chest print completely and replace it with the exact artwork from Image 2: the chrome text BUILT TO RUN on the first line and FORCED TO CARRY on the second line, with no full stops or dots after either line, plus its chrome orbit ring and sparkle stars, on a black shirt with no black box around the artwork. Make the print smaller than before: about 55 percent of the chest width, centered on the upper chest just below the collar, with clear black shirt fabric on both sides so the print stays well away from the armpits, sleeves and his crossed arms. The print follows the folds of the shirt and has the same low-resolution game texture look as the rest of the image.",
+    "aspect_ratio": "9:16",
+    "resolution": "2K",
+    "num_images": 2,
+    "thinking_level": "high",
+    "output_format": "png"
+  }
+}
