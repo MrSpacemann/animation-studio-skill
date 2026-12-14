@@ -68,7 +68,9 @@ export async function openFilmPage({ filmRoot, entry = 'index.html', width, heig
     executablePath: findChrome(),
     headless: true,
     args: [
-      '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--use-angle=metal',
+      '--ignore-gpu-blocklist', '--enable-gpu-rasterization',
+      // Macs draw WebGL on the GPU through Metal; Linux servers (the GitHub render runner) have no GPU, so SwiftShader.
+      ...(process.platform === 'darwin' ? ['--use-angle=metal'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']),
       '--force-color-profile=srgb', '--hide-scrollbars', '--mute-audio',
       '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
     ],

@@ -1,0 +1,55 @@
+# Renders a film on GitHub's servers and keeps the video and stills as a download (Actions > the run > Artifacts).
+# Runs on any push that changes the character test or the render code, and by hand (Run workflow) for any film folder
+# in this repo. The film is copied out of the checkout first, because the renderer never writes inside a git checkout.
+name: render
+
+on:
+  push:
+    paths:
+      - 'templates/character-test/**'
+      - 'tests/fixtures/character/**'
+      - 'lib/**'
+      - 'scripts/**'
+      - '.github/workflows/render.yml'
+  workflow_dispatch:
+    inputs:
+      film:
+        description: 'Film folder in this repo'
+        default: 'templates/character-test'
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install ffmpeg
+        run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+      - name: Copy the film out of the checkout
+        env:
+          FILM: ${{ inputs.film || 'templates/character-test' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/film"
+          cp -R "$FILM/." "$RUNNER_TEMP/film/"
+          if [ "$FILM" = "templates/character-test" ] && [ ! -f "$RUNNER_TEMP/film/character.fbx" ]; then
+            cp tests/fixtures/character/character.glb "$RUNNER_TEMP/film/character.glb"
+            sed -i "s#const FILE = '/character.fbx'#const FILE = '/character.glb'#" "$RUNNER_TEMP/film/index.html"
+          fi
+      - name: Stills
+        run: node scripts/render.mjs "$RUNNER_TEMP/film/" --stills 0.5,2.5,4.5 --out "$RUNNER_TEMP/out/stills"
+      - name: Draft video
+        run: node scripts/render.mjs "$RUNNER_TEMP/film/" --draft --out "$RUNNER_TEMP/out/draft.mp4"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: render
+          path: ${{ runner.temp }}/out
+          if-no-files-found: warn
