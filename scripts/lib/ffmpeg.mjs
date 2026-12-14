@@ -69,7 +69,9 @@ export function startEncoder({ out, fps, blur = 1, draft = false, audio, imageCo
     // and fades out over the last audioFade s.
     // padded streams never end by themselves; -shortest stops them on newer ffmpeg, but ffmpeg 6.1 never finishes
     // (12 Dec 2026, Ubuntu 6.1.1), so the mix is cut at the film's length when that is known
-    const tail = [...(audioLength ? [`atrim=end=${audioLength.toFixed(3)}`] : []), `loudnorm=I=${loudness}:TP=-2:LRA=11`];
+    // (rounded UP to the millisecond: 3046 frames at 30 fps end at 101.5333 s, and a cut at "101.533" ended the mix
+    // 0.3 ms before the last frame, which -shortest then dropped: "came out short: 3045 of 3046", 14 Dec 2026)
+    const tail = [...(audioLength ? [`atrim=end=${(Math.ceil(audioLength * 1000 - 1e-6) / 1000).toFixed(3)}`] : []), `loudnorm=I=${loudness}:TP=-2:LRA=11`];
     if (audioLength && audioFade > 0) tail.push(`afade=t=out:st=${Math.max(0, audioLength - audioFade).toFixed(3)}:d=${audioFade}`);
     // loudnorm's TP is a target, not a guarantee: real music came out at -1.0 dBTP (2 Dec 2026). The limiter holds the
     // peak exactly, but the AAC encoder then adds 1.3-1.5 dB between samples (measured on a Mixkit track: -3.1 before,

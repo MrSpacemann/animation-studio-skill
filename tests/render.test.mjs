@@ -361,3 +361,19 @@ test('a setup that never finishes stops the render after --wait, instead of hang
   assert.match(r.out, /setup did not finish within 3 s/);
   assert.ok(Date.now() - started < 60_000, 'stopped in time');
 });
+
+test('every frame survives when the film ends between two milliseconds (3046 frames at 30 fps end at 101.5333 s): the mix is cut at or after the last frame, never 0.3 ms before it, where -shortest dropped it (14 Dec 2026)', async () => {
+  const { execFileSync } = await import('node:child_process'); const { startEncoder } = await import('../scripts/lib/ffmpeg.mjs');
+  const png = execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'color=red:s=64x64', '-frames:v', '1', '-f', 'image2pipe', '-c:v', 'png', '-']);
+  // count / fps = 1.0333..., 101.5333... and 1.0833...: toFixed(3) rounded each down (at 24 and 60 fps other counts)
+  for (const [fps, count] of [[30, 31], [30, 3046], [24, 26]]) {
+    const seconds = count / fps; const voice = join(tmp, `v-end${fps}-${count}.wav`), music = join(tmp, `m-end${fps}-${count}.wav`);
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `aevalsrc='0.08*sin(2*PI*300*t)':s=48000:d=${seconds.toFixed(4)}`, voice]);
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `aevalsrc='0.3*sin(2*PI*500*t)':s=48000:d=${seconds + 20}`, music]);
+    const out = join(tmp, `end${fps}-${count}.mp4`);
+    const enc = startEncoder({ out, fps, draft: true, audio: music, voice, audioLength: seconds });
+    for (let i = 0; i < count; i++) await enc.write(png);
+    await enc.finish();
+    assert.equal((await probe(out)).frames, count, `${count} frames at ${fps} fps`);
+  }
+});
