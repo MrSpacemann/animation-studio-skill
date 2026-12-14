@@ -1,0 +1,73 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }</script>
+</head>
+<body><canvas id="c"></canvas>
+<script type="module">
+// Character lineup: the characters from characters/ side by side, each playing its own move, 5 s, 9:16.
+// The build-characters workflow copies the built .glb files into this folder and renders it.
+// To render it yourself, put kai.glb, dre.glb and jin.glb (from the characters release) in this folder, then:
+//   node scripts/render.mjs ~/animation-films/character-lineup/ --draft
+import * as THREE from 'three';
+import { defineFilm, track } from '/lib/film.js';
+import { loadCharacter } from '/lib/characters.js';
+
+// [file, move, x position, height in metres]
+const CAST = [
+  ['/dre.glb', 'Punch_Cross', -0.95, 1.88],
+  ['/kai.glb', 'Idle_Talking_Loop', 0, 1.84],
+  ['/jin.glb', 'Dance_Loop', 0.95, 1.78],
+];
+const W = 1080, H = 1920;
+
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#2b3340');
+scene.fog = new THREE.Fog('#2b3340', 6, 14);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ color: '#5a5f66', roughness: 0.9 }));
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+scene.add(floor);
+scene.add(new THREE.HemisphereLight('#dfe8ff', '#3a3530', 1.2));
+const key = new THREE.DirectionalLight('#fff1dc', 2.6);
+key.position.set(-2.5, 4, 3);
+key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024);
+scene.add(key);
+const rim = new THREE.DirectionalLight('#9fc4ff', 1.4);
+rim.position.set(2, 2.5, -3);
+scene.add(rim);
+
+const camera = new THREE.PerspectiveCamera(40, W / H, 0.1, 50);
+let guys = [];
+
+defineFilm({
+  width: W, height: H, duration: 5, fps: 30,
+  async setup() {
+    for (const [file, move, x, height] of CAST) {
+      const guy = await loadCharacter(file, { height });
+      guy.root.position.x = x;
+      guy.root.rotation.y = -x * 0.25; // turn the outer two a little towards the middle
+      guy.move = move;
+      scene.add(guy.root);
+      guys.push(guy);
+    }
+    document.body.dataset.characterTriangles = String(guys.reduce((n, g) => n + g.triangles, 0));
+  },
+  draw(t) {
+    for (const guy of guys) guy.pose(t, guy.move);
+    // A slow push in on the three, from feet to knees.
+    const push = track(t, [[0, 0], [5, 1, 'power1InOut']]);
+    camera.position.set(0, 1.25, 7.2 - push * 2.2);
+    camera.lookAt(0, 1.05 + push * 0.25, 0);
+    renderer.render(scene, camera);
+  },
+});
+</script></body></html>

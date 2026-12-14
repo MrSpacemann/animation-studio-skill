@@ -7,7 +7,7 @@ Rigged, animated people for films, built by code from free CC0 parts. Nothing he
 
 Each character is a folder with a `spec.json` (body sliders, skin, hair, clothes, texture swaps, moves).
 The `build-characters` workflow builds every folder into a `.glb` on GitHub's servers, attaches it to the `characters` release,
-and renders the character test film with the first one so you can see it move.
+and renders the lineup film (templates/character-lineup) so you can see them move.
 
 Load one in a film with `loadCharacter('/kai.glb')` from `lib/characters.js` and pick a move with `guy.pose(t, 'Walk_Loop')`.
 
