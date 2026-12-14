@@ -1,0 +1,65 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }</script>
+</head>
+<body><canvas id="c"></canvas>
+<script type="module">
+// Character test: one rigged character playing one move, 5 s, 9:16. Step 1 of the PS2 characters plan: does a
+// Mixamo file load offline, play from t alone and pass the renderer's repeat check? Plain three.js, no ps2 look yet.
+//
+// Put the character in this folder as character.fbx (Mixamo: FBX Binary, With Skin, 30 fps), then from the skill:
+//   node scripts/render.mjs ~/animation-films/character-test/ --stills 0.5,2.5,4.5 --out ~/animation-films/character-test/stills
+//   node scripts/render.mjs ~/animation-films/character-test/ --draft
+import * as THREE from 'three';
+import { defineFilm, track } from '/lib/film.js';
+import { loadCharacter } from '/lib/characters.js';
+
+const FILE = '/character.fbx'; // or '/character.glb'
+const W = 1080, H = 1920;
+
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#2b3340');
+scene.fog = new THREE.Fog('#2b3340', 6, 14);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ color: '#5a5f66', roughness: 0.9 }));
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+scene.add(floor);
+scene.add(new THREE.HemisphereLight('#dfe8ff', '#3a3530', 1.2));
+const key = new THREE.DirectionalLight('#fff1dc', 2.6);
+key.position.set(-2.5, 4, 3);
+key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024);
+scene.add(key);
+const rim = new THREE.DirectionalLight('#9fc4ff', 1.4);
+rim.position.set(2, 2.5, -3);
+scene.add(rim);
+
+const camera = new THREE.PerspectiveCamera(32, W / H, 0.1, 50);
+let guy;
+
+defineFilm({
+  width: W, height: H, duration: 5, fps: 30,
+  async setup() {
+    guy = await loadCharacter(FILE, { height: 1.8 });
+    scene.add(guy.root);
+    document.body.dataset.characterTriangles = String(guy.triangles);
+    document.body.dataset.characterMoves = guy.moves.join(', ');
+  },
+  draw(t) {
+    guy.pose(t);
+    // A slow push from a full-body shot to a medium shot, eye level.
+    const push = track(t, [[0, 0], [5, 1, 'power1InOut']]);
+    camera.position.set(0.35, 1.45, 4.6 - push * 1.6);
+    camera.lookAt(0, 1.15 + push * 0.2, 0);
+    renderer.render(scene, camera);
+  },
+});
+</script></body></html>
