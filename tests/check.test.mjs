@@ -40,6 +40,11 @@ test('on 9:16, a caption in the app\'s covered zones fails and names the zone; a
   assert.match(r.out, /ok\s+caption over the drawing/);
 });
 
+test('on 9:16, a long caption on every createCaptions default stays clear of the button column (the default width was 0.84, reaching 92 % across)', async () => {
+  const r = await check([fx('check-safezone-defaults')]);
+  assert.match(r.out, /ok\s+caption in a covered zone/);
+});
+
 test('a 16:9 film has no covered-zone line', async () => {
   const r = await check([fx('check-clean')]);
   assert.doesNotMatch(r.out, /covered zone/);

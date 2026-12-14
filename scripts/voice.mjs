@@ -170,7 +170,7 @@ export function parseLocalWords(stdout) {
 
 /** Times a recording on this computer (Parakeet via sherpa-onnx). Returns timed words as heard. */
 export function localTimings(rec, { python = LOCAL_PYTHON } = {}) {
-  if (!existsSync(python)) throw new Error('Free local timings are not set up yet: run  bash scripts/setup-local-timings.sh  once (about 490 MB).');
+  if (!existsSync(python)) throw new Error('Free local timings are not set up yet: run  bash scripts/setup-local-timings.sh  once (a 465 MB download, about 750 MB on disk).');
   const script = join(dirname(fileURLToPath(import.meta.url)), '..', 'vendor', 'local_words.py');
   const r = spawnSync(python, ['-I', script, rec], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   if (r.status !== 0) throw new Error(`The local word timer stopped: ${(r.stderr || r.stdout || '').trim().slice(-400)}`);

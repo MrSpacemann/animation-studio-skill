@@ -22,7 +22,7 @@ speedy_devv). A voice is the owner's choice per film; a paid voice is worth it w
 - **Free timings for any recording (`--align <file> --local`, 14 Dec 2026):** NVIDIA's Parakeet TDT 0.6B v3 runs on
   the Mac through sherpa-onnx (`vendor/local_words.py`, adapted from Artem Novitckii's MIT-licensed animation skills):
   no key, no cost, nothing uploaded, 25 European languages (English and Danish among them). Set up once with
-  `bash scripts/setup-local-timings.sh` (Python 3.10+, about 490 MB). It hears the words and gives each a start; the
+  `bash scripts/setup-local-timings.sh` (Python 3.10+; a 465 MB download, about 750 MB on disk with its Python environment). It hears the words and gives each a start; the
   script's lines are matched to them as with the paid services. Use it for the owner's own recordings and for a Fish
   take that came back without timings; ElevenLabs' forced alignment stays the option when a take is heard wrongly.
 - Gone: OpenAI TTS (shut down 6 Jan 2027), Hume's TTS API (ended 13 Nov 2026), PlayHT, Resemble.

@@ -4,7 +4,7 @@
 #   bash scripts/setup-local-timings.sh
 #
 # Makes a Python environment in ~/.cache/animation-studio/timings/venv with sherpa-onnx, and downloads NVIDIA's
-# Parakeet TDT 0.6B v3 recogniser (int8, about 490 MB; 25 European languages incl. English and Danish) from the
+# Parakeet TDT 0.6B v3 recogniser (int8, a 465 MB download, about 640 MB unpacked, plus a ~100 MB Python environment; 25 European languages incl. English and Danish) from the
 # sherpa-onnx releases on GitHub into ~/.cache/animation-studio/timings/models. Needs Python 3.10+ and ffmpeg.
 # Safe to run again: it skips what is already there.
 set -euo pipefail
@@ -28,7 +28,7 @@ fi
 "$HOME_DIR/venv/bin/python" -m pip install -q sherpa-onnx numpy
 
 if [ ! -s "$HOME_DIR/models/$MODEL/tokens.txt" ]; then
-  echo "downloading the word-timing model (about 490 MB, once)"
+  echo "downloading the word-timing model (465 MB, once)"
   TMP=$(mktemp -d)
   trap 'rm -rf "$TMP"' EXIT
   curl -fL --retry 3 --connect-timeout 20 -o "$TMP/m.tar.bz2" "$URL"

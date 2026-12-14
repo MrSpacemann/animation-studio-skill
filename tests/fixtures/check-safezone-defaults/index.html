@@ -1,0 +1,21 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
+<body><canvas id="c" width="180" height="320"></canvas>
+<script type="module">
+// Test film for check.mjs, 9:16: one long caption on every default of createCaptions (y 0.6 and the default width), several
+// lines; its lower lines sit below 60 % of the height, where the apps' button column starts at 83 % across.
+import { defineFilm } from '/lib/film.js';
+import { createCaptions } from '/lib/captions.js';
+const ctx = document.getElementById('c').getContext('2d');
+const cap = createCaptions({ width: 180, height: 320, size: 16, color: '#ffffff', shadow: false, fade: [0, 0] });
+// and one set beside a subject, off the middle (x 0.6): its default width narrows so it still ends before the column
+const side = createCaptions({ width: 180, height: 320, size: 16, x: 0.6, color: '#ffffff', shadow: false, fade: [0, 0] });
+defineFilm({
+  width: 180, height: 320, duration: 1, fps: 10, palette: { ground: '#203040' }, marks: [0, 0.5],
+  draw(t) {
+    ctx.fillStyle = '#203040'; ctx.fillRect(0, 0, 180, 320);
+    cap.show(t, [{ text: 'A long caption that runs right across the frame and onto a second line.', start: 0, end: 0.5 }]);
+    side.show(t, [{ text: 'A caption beside a subject, right of the middle.', start: 0.5, end: 2 }]);
+  },
+});
+</script></body></html>
