@@ -1,0 +1,15 @@
+{
+  "model": "google/nano-banana-3/edit",
+  "reference_key": "image_urls",
+  "reference_images": [
+    "characters/designs/built-to-run-forced-to-carry.jpg"
+  ],
+  "input": {
+    "prompt": "A character design sheet: three different versions of the same video game hero, standing side by side on a plain light grey background, each full body, front-facing, same relaxed confident pose: weight on one leg, arms loose at the sides, chin slightly up, a smug half smirk, looking straight at the viewer. The hero is a hybrid athlete who both runs and lifts: mid 20s, lean but clearly muscular, broad shoulders, defined arms and calves, a runner's athletic build, not a bulky bodybuilder. Tanned skin, an exaggerated strong square jaw, sharp cheekbones, intense calm eyes. He has main character aura, like the final boss of a sports game who knows he already won. All three wear the same fitted black t-shirt with the exact chrome print from Image 1 across the chest, black running shorts and white running shoes. Version 1 on the left: messy swept-back blond hair, blue eyes. Version 2 in the middle: dark buzz cut, light stubble, a black sweatband on his forehead. Version 3 on the right: brown hair in a short slick mullet, a thin chain necklace. Style: a screenshot of an early 2000s PlayStation 2 game cutscene. Low-poly 3D models with visible flat polygon facets on the face, jaw and muscles, hair made of chunky flat polygon cards with hard jagged edges, low-resolution blurry textures with visible texel blockiness, simple flat bright even lighting with a soft warm tint, slightly orange skin tone, no depth of field, no motion blur, no film grain, no modern realistic rendering. No text or labels anywhere except the shirt print.",
+    "aspect_ratio": "16:9",
+    "resolution": "2K",
+    "num_images": 1,
+    "thinking_level": "high",
+    "output_format": "png"
+  }
+}

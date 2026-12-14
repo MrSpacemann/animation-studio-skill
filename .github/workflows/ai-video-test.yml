@@ -1,6 +1,8 @@
 # Runs one AI video test on fal from a job file in tests/ai-video (model, reference images, input).
 # Uploads the reference images to fal's storage, waits for the video, and keeps the result on the ai-video-tests branch.
-# Needs the FAL_KEY repository secret. Runs when a job file or this workflow changes on a push, or by hand.
+# Needs the FAL_KEY repository secret. Runs only by hand (workflow_dispatch), so a push never spends fal credit.
+# A job file may set "reference_key" (default reference_image_urls, e.g. image_urls for image models).
+# Saves a video as <job>.mp4 and images as <job>-1.png, <job>-2.png and so on.
 name: ai-video-test
 
 on:
@@ -9,10 +11,6 @@ on:
       job:
         description: Job file in tests/ai-video
         default: tests/ai-video/happywan-1.json
-  push:
-    paths:
-      - 'tests/ai-video/*.json'
-      - '.github/workflows/ai-video-test.yml'
 
 permissions:
   contents: write # pushes the result to the ai-video-tests branch
@@ -40,8 +38,11 @@ jobs:
           out = os.path.join(os.environ["RUNNER_TEMP"], "out")
           name = os.path.splitext(os.path.basename(job_path))[0]
           args = dict(job["input"])
-          args["reference_image_urls"] = [fal_client.upload_file(p) for p in job.get("reference_images", [])]
-          print("references uploaded:", len(args["reference_image_urls"]))
+          key = job.get("reference_key", "reference_image_urls")
+          refs = [fal_client.upload_file(p) for p in job.get("reference_images", [])]
+          if refs:
+              args[key] = refs
+          print("references uploaded:", len(refs), "as", key)
           t0 = time.time()
           handle = fal_client.submit(job["model"], arguments=args)
           print("request id:", handle.request_id)
@@ -50,8 +51,11 @@ jobs:
           res = handle.get()
           secs = round(time.time() - t0)
           print("done in", secs, "s:", json.dumps(res)[:500])
-          vid = res["video"]["url"]
-          open(os.path.join(out, f"{name}.mp4"), "wb").write(requests.get(vid, timeout=300).content)
+          if "video" in res:
+              open(os.path.join(out, f"{name}.mp4"), "wb").write(requests.get(res["video"]["url"], timeout=300).content)
+          for i, img in enumerate(res.get("images", []), 1):
+              ext = (img.get("content_type") or "image/png").split("/")[-1].replace("jpeg", "jpg")
+              open(os.path.join(out, f"{name}-{i}.{ext}"), "wb").write(requests.get(img["url"], timeout=300).content)
           json.dump({"job": job, "result": res, "seconds_waited": secs, "request_id": handle.request_id},
                     open(os.path.join(out, f"{name}.result.json"), "w"), indent=2)
           PY
