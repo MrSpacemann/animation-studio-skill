@@ -1,0 +1,69 @@
+# Runs one AI video test on fal from a job file in tests/ai-video (model, reference images, input).
+# Uploads the reference images to fal's storage, waits for the video, and keeps the result on the ai-video-tests branch.
+# Needs the FAL_KEY repository secret. Runs when a job file or this workflow changes on a push, or by hand.
+name: ai-video-test
+
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Job file in tests/ai-video
+        default: tests/ai-video/happywan-1.json
+  push:
+    paths:
+      - 'tests/ai-video/*.json'
+      - '.github/workflows/ai-video-test.yml'
+
+permissions:
+  contents: write # pushes the result to the ai-video-tests branch
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install fal-client==0.* requests
+      - name: Generate the video
+        env:
+          FAL_KEY: ${{ secrets.FAL_KEY }}
+          JOB: ${{ inputs.job || 'tests/ai-video/happywan-1.json' }}
+        run: |
+          test -n "$FAL_KEY" || { echo "FAL_KEY secret is missing"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/out"
+          python - <<'PY'
+          import fal_client, json, os, time, requests
+          job_path = os.environ["JOB"]; job = json.load(open(job_path))
+          out = os.path.join(os.environ["RUNNER_TEMP"], "out")
+          name = os.path.splitext(os.path.basename(job_path))[0]
+          args = dict(job["input"])
+          args["reference_image_urls"] = [fal_client.upload_file(p) for p in job.get("reference_images", [])]
+          print("references uploaded:", len(args["reference_image_urls"]))
+          t0 = time.time()
+          handle = fal_client.submit(job["model"], arguments=args)
+          print("request id:", handle.request_id)
+          for ev in handle.iter_events(with_logs=True):
+              print(type(ev).__name__, getattr(ev, "position", ""), flush=True)
+          res = handle.get()
+          secs = round(time.time() - t0)
+          print("done in", secs, "s:", json.dumps(res)[:500])
+          vid = res["video"]["url"]
+          open(os.path.join(out, f"{name}.mp4"), "wb").write(requests.get(vid, timeout=300).content)
+          json.dump({"job": job, "result": res, "seconds_waited": secs, "request_id": handle.request_id},
+                    open(os.path.join(out, f"{name}.result.json"), "w"), indent=2)
+          PY
+          ls -la "$RUNNER_TEMP/out"
+      - name: Keep the result on the ai-video-tests branch
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/out" || exit 0
+          printf 'AI video test at %s (run %s)\n' "${{ github.sha }}" "${{ github.run_id }}" > README.md
+          git init -q -b ai-video-tests
+          git -c user.name=render-bot -c user.email=render-bot@users.noreply.github.com add -A
+          git -c user.name=render-bot -c user.email=render-bot@users.noreply.github.com commit -q -m "AI video test ${{ github.run_id }}"
+          git push -q -f "https://x-access-token:$TOKEN@github.com/${{ github.repository }}" ai-video-tests
