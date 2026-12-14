@@ -18,7 +18,7 @@ on:
         default: 'templates/character-test'
 
 permissions:
-  contents: read
+  contents: write # pushes the latest render to the renders branch
 
 jobs:
   render:
@@ -53,3 +53,14 @@ jobs:
           name: render
           path: ${{ runner.temp }}/out
           if-no-files-found: warn
+      - name: Keep the latest render on the renders branch
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/out" || exit 0
+          printf 'Render of %s at %s (run %s)\n' "${{ inputs.film || 'templates/character-test' }}" "${{ github.sha }}" "${{ github.run_id }}" > README.md
+          git init -q -b renders
+          git -c user.name=render-bot -c user.email=render-bot@users.noreply.github.com add -A
+          git -c user.name=render-bot -c user.email=render-bot@users.noreply.github.com commit -q -m "Render ${{ github.run_id }}"
+          git push -q -f "https://x-access-token:$TOKEN@github.com/${{ github.repository }}" renders
