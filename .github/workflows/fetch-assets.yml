@@ -1,0 +1,50 @@
+# Downloads the free (CC0) character assets that the character builder uses and keeps them as a GitHub release
+# named character-assets, so later jobs can fetch them in one step without touching the git history.
+# - MakeHuman system assets: skins, hair, eyebrows, clothes, shoes (CC0, makehumancommunity.org)
+# - Quaternius Universal Animation Library, Standard: 45 humanoid moves (CC0, quaternius.com via opengameart.org)
+# Runs when this file changes on a push.
+name: fetch-assets
+
+on:
+  push:
+    paths:
+      - '.github/workflows/fetch-assets.yml'
+
+permissions:
+  contents: write # creates or updates the character-assets release
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Find and download the packs
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/a" && cd "$RUNNER_TEMP/a"
+          UA='Mozilla/5.0 (X11; Linux x86_64) asset-fetch'
+          page=https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html
+          curl -fsSL -A "$UA" "$page" -o mh.html
+          echo "zip links on the MakeHuman page:"; grep -oiE 'href="[^"]+\.zip"' mh.html | sed 's/href="//;s/"$//' | tee mhlinks.txt
+          link=$(grep -i system mhlinks.txt | head -1)
+          case "$link" in http*) ;; /*) link="https://static.makehumancommunity.org$link" ;; *) link="$(dirname "$page")/$link" ;; esac
+          echo "MakeHuman zip: $link"
+          curl -fL -A "$UA" "$link" -o makehuman_system_assets.zip
+          ual=https://opengameart.org/content/universal-animation-library
+          curl -fsSL -A "$UA" "$ual" -o ual.html
+          ulink=$(grep -oE 'https://opengameart.org/sites/default/files/[^"]+\.zip' ual.html | head -1)
+          echo "UAL zip: $ulink"
+          curl -fL -A "$UA" "$ulink" -o universal_animation_library_standard.zip
+          ls -la
+          for z in *.zip; do echo "== $z"; unzip -l "$z" | tail -n +4 | awk '{print $1"\t"$4}' | grep -v '^\s*$' > "${z%.zip}.list.txt"; wc -l "${z%.zip}.list.txt"; done
+      - name: Keep them as the character-assets release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/a"
+          gh release view character-assets -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create character-assets -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
+              --title "Character assets (CC0)" \
+              --notes "Free CC0 assets for the character builder: MakeHuman system assets and Quaternius Universal Animation Library (Standard). Made by the fetch-assets workflow."
+          gh release upload character-assets -R "$GITHUB_REPOSITORY" --clobber *.zip *.list.txt
