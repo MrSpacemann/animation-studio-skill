@@ -52,6 +52,7 @@ export function resolveAsset(filmRoot, urlPath) {
 }
 
 export function findChrome() {
+  if (process.env.CHROME_PATH && existsSync(process.env.CHROME_PATH)) return process.env.CHROME_PATH;
   const found = CHROME_CANDIDATES.find((p) => existsSync(p));
   if (!found) throw new Error(`Google Chrome is not installed (looked in ${CHROME_CANDIDATES.join(', ')}). Install it, then try again.`);
   return found;
@@ -72,7 +73,9 @@ export async function openFilmPage({ filmRoot, entry = 'index.html', width, heig
     // it the same 12 times out of 12, at the same speed (90 frames in 4.5 s both ways; 14 Dec 2026). WebGL (three.js)
     // still runs on the GPU through ANGLE: this flag only moves the page's own painting.
     args: [
-      '--ignore-gpu-blocklist', '--disable-gpu-rasterization', '--use-angle=metal',
+      '--ignore-gpu-blocklist', '--disable-gpu-rasterization',
+      // Metal is Apple-only: elsewhere (Linux, cloud machines) WebGL runs on SwiftShader, Chrome's software GPU.
+      ...(process.platform === 'darwin' ? ['--use-angle=metal'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--disable-dev-shm-usage']),
       '--force-color-profile=srgb', '--hide-scrollbars', '--mute-audio',
       '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
     ],
