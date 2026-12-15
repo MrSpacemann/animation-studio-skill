@@ -51,7 +51,7 @@ template around a small video.
 2. **A story told one picture per sentence**, with a hook question, a payoff that calls back to it, and concrete nouns
    (a phone on a pole, a raccoon in a yellow suit) instead of abstractions (network, data, AI).
 3. **Something to follow**: a character, an object, or one continuous camera journey.
-4. **Specific detail**: a real place, real objects, sourced numbers with dates. Not particles, not glow.
+4. **Specific detail**: a real place, real objects, real numbers with dates. Not particles, not glow.
 5. **Light and colour with intent**: warm or neutral, a clear value structure, ONE accent colour that means something.
 6. **Personality**: reactions, jokes, a voice.
 

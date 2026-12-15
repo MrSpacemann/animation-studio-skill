@@ -77,7 +77,8 @@ Rules for the rows:
 - Keep the rare, specific fact ("for a few hundred dollars", "14,000 of them"). The generic version ("a revolutionary
   low-cost solution") is the strongest tell of generated copy (Wikipedia: Signs of AI writing, "regression to the mean").
 - No "Not just X, but Y", no rule-of-three lists, no "unlock / empower / seamless / transform", no em-dash asides.
-- Every number has a source tag on screen or in the post text (who, where, when). Never invent a number or a quote. In a
+- No sources or citations in the film or the post (owner, Dec 2026). A film told as true never invents a number or a
+  quote; a fictional fun story can make up anything. In a
   film about real events, never invent a sensory detail or a motive either, and note in `brief.md` which source backs
   each key detail (the event, date, place, cause and ending), and what was known at the time.
 

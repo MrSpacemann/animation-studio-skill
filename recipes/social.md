@@ -13,7 +13,7 @@ numbered steps. A rule below that names a shape (or a section marked "for ...") 
 **The mystery (Belltake, 84 s, editorial):** a strange picture → the question it raises → the answer → why the
 obvious answer fails ("Why not radar?") → the origin ("In 2022, two engineers tried something cheap") → how it works,
 one step per sentence → the payoff, which repeats the opening picture with the question answered → scale, with
-sourced numbers → the twist → a last line that echoes the title ("It started with a phone on a pole").
+real numbers → the twist → a last line that echoes the title ("It started with a phone on a pole").
 
 **The how-to with a character (visualizemy, 43 s, PS1):** the promise in the title ("How to make low poly videos
 with Claude") → numbered steps, each a before/after the character reacts to ("Ew!", "Crunchy", "Wait... hollow?")
@@ -74,7 +74,7 @@ it as a starting map, then let the story move the lines:
 - About 2.3–2.5 spoken words a second: 60 s ≈ 140 words. Captions follow the voice (`showVoice`, word by word at
   most 2.5 words a second, the owner's maximum), or show only key words.
 - Second person where it fits ("you launch"); the rare, specific fact ("for a few hundred dollars", "14,000 of them")
-  with its source on screen or in the post; never "revolutionary", "unlock", "seamless", "Not just X, but Y".
+  (real, no citation needed); never "revolutionary", "unlock", "seamless", "Not just X, but Y".
 - Start the voice in the middle of the event, not before it. The first breath has a concrete noun and a verb the
   viewer can see ("The bridge snapped at 4 a.m."). Two short, opposite lines around the climax; slow down on the last
   concrete noun (Finn Ardley's voice rules; `research/2026-12-12-finn-and-mau-kits.md`).
@@ -90,12 +90,11 @@ Score the voice script pass or fail before the storyboard, and rewrite until eve
    question early and keeps a second one for its twist). A what-if opens on its premise and builds toward its extreme:
    for it, lines 1 and 2 read "the premise in the first sentence" and "the wink at the end is the turn".
 3. *Story:* the hero has no name until it is needed.
-4. At least 3 concrete numbers, dates, counts or objects, each number or date with its source (a what-if needs
-   none for the future it imagines).
+4. At least 3 concrete numbers, dates, counts or objects, each one real (a what-if can imagine its future).
 5. Every sentence is one idea that can be drawn, none over 22 words.
 6. *Story:* each step raises the stakes; never 3 flat explaining sentences in a row.
-7. *Story:* 1 to 3 short quoted lines at the key turns (they turn the camera to faces), each a real quote with its
-   source (`references/story.md`: never invent a quote); with none on record, skip this line. A what-if's lines are the
+7. *Story:* 1 to 3 short quoted lines at the key turns (they turn the camera to faces), each a real quote
+   (`references/story.md`: never invent a quote); with none on record, skip this line. A what-if's lines are the
    viewer's own ("you say...").
 8. *Story:* a real turn or irony in the last fifth that the title, the cover frame and the early captions do not give away.
 9. The last line is quotable, under 20 words, no moral lecture, no call to action.

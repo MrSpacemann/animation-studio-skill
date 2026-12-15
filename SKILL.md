@@ -74,7 +74,7 @@ Films of different kinds use different tools: a rule that names a story shape or
 |---|---|---|---|
 | `ps1` | 1990s console 3D: 270×480 ×4, ~300-triangle characters, 64-px code-painted textures, vertex wobble, dithered colour | visualizemy raccoon | `styles/ps1/` |
 | `pixel` | hand-made pixel art: 180×320 ×6, ramped palette, dithered gradients, 5×7 bitmap labels with leader lines, on twos | 8bit_sciences muscle | `styles/pixel/` |
-| `editorial` | newspaper explainer: warm neutrals + ONE accent, flat two-tone shapes, diagram lines, serif captions, source tags, grain | Belltake drones | `styles/editorial/` |
+| `editorial` | newspaper explainer: warm neutrals + ONE accent, flat two-tone shapes, diagram lines, serif captions, year chips, grain | Belltake drones | `styles/editorial/` |
 | `toon` | 3D cartoon: cel shading in 3 steps, ink outlines, soft shadows, round-headed characters, big poses | Afterhour Theory "what if" | `styles/toon/` |
 | `manual` | exploded product drawing: flat two-tone fills, black ink outlines, clear glass, one accent, labels, assembly guides | an example launch trailer; TE field guides | `styles/manual/` |
 

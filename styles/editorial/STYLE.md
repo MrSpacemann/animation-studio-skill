@@ -1,7 +1,7 @@
 # Editorial explainer
 
 The look of a newspaper's animated explainer: flat illustration with a two-tone light/shadow, thin diagram lines,
-a few warm neutrals plus ONE accent colour, a book serif for captions, typewriter source tags, year chips, maps,
+a few warm neutrals plus ONE accent colour, a book serif for captions, year chips, maps,
 paper grain. Calm, credible, specific.
 
 **Reference:** [Belltake "Radar misses them. A phone on a pole hears them."](https://www.instagram.com/p/DfhNx3Lh0GP/)
@@ -29,8 +29,9 @@ Measured: brightness 48, contrast 33, saturation 3 (almost no colour except the 
 
 - Open on a mystery the first line asks ("So how did this truck know to be here?"); answer it; ask why the obvious
   answer fails ("Why not radar?"); tell the origin; show how it works step by step; repeat the opening line as the
-  payoff; give sourced numbers; end on a line that echoes the title.
-- A source tag whenever a number or a quote appears (who said it, where, when). Never invent a source.
+  payoff; give real numbers; end on a line that echoes the title.
+- No source tags and no citations, on screen or in the post: never spend time or attention on sources (owner, Dec
+  2026). A film told as true uses real numbers and quotes; a fictional story can make up anything.
 - "NOT TO SCALE" and similar honest labels when a diagram cheats.
 - Year chips to move through time.
 
@@ -41,7 +42,7 @@ Measured: brightness 48, contrast 33, saturation 3 (almost no colour except the 
 - A frame that is mostly empty dark ground (the demo is at the edge of this; a real film adds a place: a workbench,
   a road, a map, hands).
 - Low separation: a dark subject on a dark ground. Keep the subject at least two palette steps from its background.
-- Typewriter tags as decoration: a tag is a document, so it must name a real source or an honest label.
+- Source tags or citations on screen: they clutter the frame and take the caption's space.
 
 ## Checking it
 
