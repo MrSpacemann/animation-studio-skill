@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Re-mixes a film's sound onto a video it already rendered, without rendering the picture again, and measures it.
-//   node scripts/sfx-preview.mjs <film> --video <rendered.mp4> --out <preview.mp4> [--from 20 --to 45]
+//   node scripts/sfx-preview.mjs <film> --video <rendered.mp4> --out <preview.mp4>
+// Always the whole film: a --from window gave other levels than the full mix (18 Dec 2026), so cut a preview from the output.
 // Uses the same effect chains and tail as the renderer, so what the owner hears in the preview is what the final gets.
 // Prints the mix's loudness and true peak, and each effect's own peak at its gain, so a click and a crash can be
 // compared before anyone listens (an agent cannot listen; the owner's listen stop in references/music.md is the check).
@@ -12,10 +13,10 @@ const args = process.argv.slice(2);
 const film = resolve(args[0] ?? '.');
 const opt = (k, d) => { const i = args.indexOf(`--${k}`); return i < 0 ? d : args[i + 1]; };
 const video = opt('video'); const out = opt('out');
-if (!video || !out) { console.error('usage: sfx-preview.mjs <film> --video <rendered.mp4> --out <preview.mp4> [--from s --to s]'); process.exit(1); }
-const from = Number(opt('from', 0));
+if (!video || !out) { console.error('usage: sfx-preview.mjs <film> --video <rendered.mp4> --out <preview.mp4> '); process.exit(1); }
+const from = 0;
 const probe = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', video], { encoding: 'utf8' });
-const length = Number(opt('to', probe.stdout.trim())) - from;
+const length = Number(probe.stdout.trim());
 const sfx = loadEffects(film, from);
 if (!sfx?.effects.length) { console.error('no sound/effects.json effects'); process.exit(1); }
 

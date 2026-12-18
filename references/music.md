@@ -90,6 +90,9 @@ Every sound effect taken from a library comes from the same free list as music (
 
 - **The licence names above were checked for music only.** A library's sound effects can come under a different licence: read that licence on the effect's own page, and record its exact name.
 - **An effect made by our own code** (synthesised, with no third-party audio in it) is allowed. Its record has all six keys and says so: `track:` the effect's name, `library: made in code`, `licence: made in code`, `url:` the path of the code that makes it, `artist:` who wrote that code, `downloaded:` the day it was made.
+- **CC0 and public-domain recordings** are allowed too (CC0 asks nothing back). Fetch them from a host this machine is allowed to reach, such as a public GitHub repository that collects CC0 packs, and read the licence of each source pack, not only the repository's. In `url:` put the pack's own page; in `library:` the pack and the repository it came through. Skip packs marked as made with AI, and packs whose page gives no licence.
+- **Recorded first, code last.** Code-made effects sound like code (Alexandria film, 18 Dec 2026: the owner asked where the sounds came from). Use recordings for anything with a body: fire, wood, impacts, steam, footsteps, creaks, room tone. Keep code only for clicks and ticks.
+- **Effects-only films get a room tone** under everything, about 35 dB below the loudest hit, so the gaps between hits are not dead digital silence.
 - The agent checks these records by hand before delivery.
 
 ## Placing effects
@@ -104,6 +107,10 @@ screen.
 - **A big hit is two layers:** a low body and a short high crack, each with its own gain. One layer reads as a stock sound.
 - **Dip the music before an impact,** about 140 ms, so the hit lands in a small gap (`impacts` in `effects.json`).
 - **Listen in mono and on a phone speaker** before delivery: a low body that only lives in stereo or on headphones is gone.
+- **Check every hit against the frames,** not the code's timings: pull the frames around each hit from the rendered film (`ffmpeg -ss <hit-0.2> -t 0.5 -vf "fps=<fps>,crop=...,tile=12x1"`) and put `hit` on the first frame of contact. Three of 27 hits in the Alexandria film were 2 to 6 frames early.
+- **Keep a loudness order:** the story's biggest hit peaks highest (near −3 dB), then the other impacts, then small foley, then beds. `scripts/sfx-preview.mjs` prints each effect's peak at its gain, so the order can be read before anyone listens.
+- **The owner's listen stop:** an agent cannot hear. Before the final, send the owner a short preview (20 to 30 s with the key hits, phone size) and wait for their word, as for the story and the look.
+- **No new picture render for a sound change:** `scripts/sfx-preview.mjs <film> --video <final.mp4> --out <new.mp4>` puts the new mix on the rendered film (video copied) in about a minute. Cut the preview from that file.
 
 `<film>/sound/effects.json` (files in `<film>/sound/`, each with its licence record); `render.mjs` mixes it by itself
 (`--no-effects` leaves it out), under the same loudness rule:
@@ -117,6 +124,8 @@ screen.
   ]
 }
 ```
+
+Effects-only films (no music, no voice) are not normalised to −14 LUFS: loudnorm lifted the gaps and the limiter flattened every hit to the same peak. Their mix keeps the gains as written, with one `masterDb` on the whole mix (default 0) and a limiter that only catches peaks over −3 dB. Expect about −22 to −25 LUFS for a sparse film; set `masterDb` so the loudest hit peaks near −3 dB.
 
 `hit`: the film second of the contact frame. `lead`: seconds from the clip's start (after `in`) to its transient.
 `in`/`out`: trim of the file. `gain` in dB; `fadeIn`/`fadeOut` in s. `dipDb` (default −6) and `dipLead` (default 0.14)
