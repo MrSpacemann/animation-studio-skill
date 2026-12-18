@@ -78,6 +78,14 @@ export function startEncoder({ out, fps, blur = 1, draft = false, audio, imageCo
     // -1.6 after at a 0.7 ceiling), so the ceiling is 0.6 (-4.4 dB): -3.1 dBTP after AAC, loudness still -14.2 LUFS.
     // level=0: no auto gain back up afterwards.
     tail.push('alimiter=limit=0.6:level=0:attack=1:release=50', 'aresample=48000');
+    // Effects only (no music, no voice): loudnorm's dynamic mode lifts the quiet gaps and the limiter then flattens every
+    // hit to the same -4.4 dB peak, so a lamp click came out as loud as a roof caving in (Alexandria film, 18 Dec 2026).
+    // Keep the gains as written in effects.json: one fixed master gain (sfx.masterDb, default 0) and a limiter that only
+    // catches stray peaks. Set the gains so the loudest hit peaks near -3 dB; scripts/sfx-preview.mjs measures it.
+    if (musicIn < 0 && voiceIn < 0) {
+      tail.splice(tail.findIndex((f) => f.startsWith('loudnorm')), 1, `volume=${sfx?.masterDb ?? 0}dB`);
+      tail[tail.findIndex((f) => f.startsWith('alimiter'))] = 'alimiter=limit=0.7:level=0:attack=5:release=200';
+    }
     // every stream padded: a track shorter than the film must not end the mix (and with it, through -shortest, the video)
     const streams = [];
     if (musicIn > 0) {

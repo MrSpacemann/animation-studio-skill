@@ -4,6 +4,7 @@
 //   {
 //     "impacts": [18.3],          // film seconds where the music dips just before a hit (optional)
 //     "dipDb": -6, "dipLead": 0.14, // how far and how long before each impact the music dips (optional)
+//     "masterDb": 0,              // effects-only films: one fixed gain on the whole mix, no loudness normalising (optional)
 //     "effects": [
 //       { "file": "boom.wav", "hit": 18.3, "lead": 0.33, "gain": -2.5, "in": 0, "out": 3.2, "fadeIn": 0.01, "fadeOut": 0.6 }
 //     ]
@@ -66,7 +67,8 @@ export function parseEffects(j, dir, offset = 0, where = 'effects.json') {
   const dipDb = num(j.dipDb, 'dipDb', where, { fallback: -6 });
   const dips = impacts.map((t, i) => num(t, `impacts[${i}]`, where, { min: 0 }) - offset)
     .filter((t) => t > 0).map((t) => [Math.max(0, t - dipLead), t]);
-  return { effects, dips, dipDb };
+  const masterDb = num(j.masterDb, 'masterDb', where, { fallback: 0 });
+  return { effects, dips, dipDb, masterDb };
 }
 
 /** ffmpeg filter chain for one effect, from its input to a stereo 48 kHz stream that starts at the right time. */
