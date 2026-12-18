@@ -79,7 +79,7 @@ export function startEncoder({ out, fps, blur = 1, draft = false, audio, imageCo
     // level=0: no auto gain back up afterwards.
     tail.push('alimiter=limit=0.6:level=0:attack=1:release=50', 'aresample=48000');
     // Effects only (no music, no voice): no loudnorm; effectsBus (lib/effects.mjs) keeps the gains as written in
-    // effects.json, with an optional gentle compressor, one fixed master gain and a stray-peak limiter.
+    // effects.json, with one fixed master gain and a limiter at -3 dB.
     if (musicIn < 0 && voiceIn < 0) {
       const a = tail.findIndex((f) => f.startsWith('loudnorm'));
       tail.splice(a, 1, ...effectsBus(sfx).slice(0, -1));

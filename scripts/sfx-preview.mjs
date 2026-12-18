@@ -33,7 +33,20 @@ if (r.status) { console.error(r.stderr); process.exit(1); }
 const m = spawnSync('ffmpeg', ['-hide_banner', '-i', out, '-af', 'ebur128=peak=true', '-f', 'null', '-'], { encoding: 'utf8' }).stderr;
 const summary = m.slice(m.lastIndexOf("Summary:")); const pick = (re) => (summary.match(re) ?? [])[1];
 console.log(`mix: ${pick(/I:\s+(-?[\d.]+) LUFS/)} LUFS, true peak ${pick(/Peak:\s+(-?[\d.]+) dBFS/)} dBFS`);
-// Each effect as heard in the finished mix (compressor and limiter included), from its start to 0.6 s after its hit, so
+// Quiet stretches: runs of 5 s or more where nothing in the mix gets louder than -30 LUFS (momentary), so only the room
+// tone is left. On a phone speaker those read as the sound dropping out; give the longest ones a quiet sound for
+// something on screen (water at a quay, a pen, a chair) rather than raising everything.
+{
+  const sec = new Map();
+  for (const [, t, mm] of m.matchAll(/t:\s*([\d.]+)\s+.*?M:\s*(-?[\d.]+)/g)) { const k = Math.floor(Number(t)); sec.set(k, Math.max(sec.get(k) ?? -Infinity, Number(mm))); }
+  const quiet = []; let run = null;
+  for (let k = 0; k <= Math.floor(length); k++) {
+    if ((sec.get(k) ?? -Infinity) < -30) run = run ?? k; else { if (run !== null && k - run >= 5) quiet.push([run, k]); run = null; }
+  }
+  if (run !== null && Math.floor(length) + 1 - run >= 5) quiet.push([run, Math.floor(length) + 1]);
+  console.log(quiet.length ? `quiet stretches (under -30 LUFS for 5 s or more): ${quiet.map(([a, b]) => `${a + from}-${b + from} s`).join(', ')}` : 'no quiet stretch of 5 s or more');
+}
+// Each effect as heard in the finished mix (limiter included), from its start to 0.6 s after its hit, so
 // overlapping sounds count the way the ear gets them. Two numbers: the sample peak, and the loudest 400 ms
 // (momentary loudness, LUFS). Judge the loud-to-quiet order by the loudness: a limiter can bring two hits to the same
 // peak while one still sounds much bigger, and a short click can peak high yet sound small.
