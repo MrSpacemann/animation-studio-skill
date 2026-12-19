@@ -42,6 +42,8 @@ Films of different kinds use different tools: a rule that names a story shape or
 4. **`beats.md`** (one sentence, one picture, one action, a text zone, times), then **`storyboard.mjs`**: timed cards
    at real reading speed; it names every beat held under the reading time.
    **Stop 1, the story:** the owner sees the storyboard (MP4 + sheet) before any art.
+   Show the boldest version of the idea, not the safe one: the owner can always tone it down, and a tame first draft
+   costs a round (Alexandria: the owner had to ask for "the cooler the better").
 5. **`look.md`:** read `references/owner-taste.md`; choose a kit or a new craft tradition (`references/looks.md`),
    2–3 reference films with study packs (`references/study.md`), the numbers table, a layout plan per format, the banned
    list. Numbers, never adjectives. With a kit, start the page from its demo (`cp styles/<kit>/demo/index.html
@@ -52,6 +54,8 @@ Films of different kinds use different tools: a rule that names a story shape or
    FAIL), **`critic-pack.mjs --stills <the style frames' times>`** + the critic (`references/critic.md`, at most two
    rounds per stage). A short motion test is allowed.
    **Stop 2, the look:** stills sheet, phone sheet, five lines of `look.md`.
+   When the owner wants to choose a look, offer five or six that differ in kind (medium, era, dimension, colour), not
+   neighbours of one idea, each with one line on why it suits the story (Alexandria took three rounds to find one).
 7. **Voice** (social films, or when the owner chooses): `voice.txt` from the approved beats, then `voice.mjs` for the
    voice with word timings (`references/voice.md`); the film's timing follows the voice.
 8. **Animate** (`references/motion.md`; three.js: `references/threejs-craft.md`). Draft per format, then
@@ -101,6 +105,17 @@ open-licence fonts in `lib/fonts/`.
 The film page contract (every frame a pure function of `t`, offline, the determinism check, formats) and every
 renderer error: `references/render.md`.
 
+## Sending a video to the owner (every stop and the final)
+
+- **Review it yourself first.** Before each stop, write your own feedback on what you are about to send: what is weak,
+  what you did not check, what you would change with more time. Fix what you can, then send it with the rest named.
+  On the Alexandria film every self-review the owner asked for found real problems that could have been fixed first.
+- **Say only what you checked.** "Every hit is on its frame" means every one was looked at; otherwise name the ones
+  you checked.
+- **Send a phone copy with it,** about 10 MB: `ffmpeg -i film.mp4 -vf scale=720:-2 -c:v libx264 -crf 28 -preset medium
+  -pix_fmt yuv420p -c:a copy -movflags +faststart film-phone.mp4` (copy the sound, never re-encode it: `references/music.md`).
+  A full-size file of 100 MB or more may not load on the owner's phone.
+
 ## Red flags: stop and re-decide
 
 | The thought | What it means |
@@ -112,6 +127,8 @@ renderer error: `references/render.md`.
 | "I'll see how the look works once it's animated" / "the story will come together in 3D" | Storyboard cards first, stills second. |
 | "The caption can sit over it; it's readable" | `check.mjs` fails it. Move one of them, in every format. |
 | "It looks fine to me; skip the critic" | The maker cannot see its own defaults. Run it. |
+| "The owner will tell me what's wrong" | Do the self-review before sending; the owner's time is the most expensive check. |
+| "I'll ask the owner for the files" | Look for a route you can reach yourself first (for sound: CC0 collections on GitHub). Ask last. |
 | "Most of the frame is ground, but the subject is clear" | The references fill the frame. `check.mjs` warns at 80 %. |
 | "These two beats look alike, but the words differ" | One sentence, one picture: if thumbnails can't tell them apart, change one. |
 | `look.md` says "modern", "sleek", "cinematic", "clean" | Adjectives are where defaults hide. Write numbers. |
