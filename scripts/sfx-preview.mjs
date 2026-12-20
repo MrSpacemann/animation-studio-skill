@@ -50,11 +50,15 @@ console.log(`mix: ${pick(/I:\s+(-?[\d.]+) LUFS/)} LUFS, true peak ${pick(/Peak:\
 // overlapping sounds count the way the ear gets them. Two numbers: the sample peak, and the loudest 400 ms
 // (momentary loudness, LUFS). Judge the loud-to-quiet order by the loudness: a limiter can bring two hits to the same
 // peak while one still sounds much bigger, and a short click can peak high yet sound small.
-console.log('in the mix, from each effect\'s start to 0.6 s after its hit: peak dB, loudest 400 ms LUFS');
+console.log('in the mix, from each effect\'s start to 0.6 s after its hit: peak dB, loudest 400 ms LUFS, the same on a phone speaker (nothing under 200 Hz)');
 for (const e of sfx.effects) {
   if (e.hitAt < 0 || e.start >= length) continue; // outside the window
   const lead = e.hitAt !== undefined ? e.hitAt - e.start : 0;
   const one = spawnSync('ffmpeg', ['-hide_banner', '-ss', e.start.toFixed(3), '-t', (lead + 0.6).toFixed(3), '-i', out, '-vn', '-af', 'volumedetect,ebur128', '-f', 'null', '-'], { encoding: 'utf8' }).stderr;
   const m = Math.max(...[...one.matchAll(/ M:\s*(-?[\d.]+)/g)].map((x) => Number(x[1])));
-  console.log(`  ${(e.start + from).toFixed(2).padStart(6)} s  peak ${((one.match(/max_volume: (-?[\d.]+)/) ?? [])[1] ?? '-').padStart(5)} dB  ${m.toFixed(1).padStart(5)} LUFS  ${e.file.split('/').pop()}`);
+  // A phone speaker plays almost nothing under 150-200 Hz, so a hit whose weight is all low end vanishes there
+  // (Alexandria: the Mars landing lost 11 dB and fell below a peg click). Measure the same window high-passed.
+  const ph = spawnSync('ffmpeg', ['-hide_banner', '-ss', e.start.toFixed(3), '-t', (lead + 0.6).toFixed(3), '-i', out, '-vn', '-af', 'highpass=f=200,highpass=f=200,ebur128', '-f', 'null', '-'], { encoding: 'utf8' }).stderr;
+  const mp = Math.max(...[...ph.matchAll(/ M:\s*(-?[\d.]+)/g)].map((x) => Number(x[1])));
+  console.log(`  ${(e.start + from).toFixed(2).padStart(6)} s  peak ${((one.match(/max_volume: (-?[\d.]+)/) ?? [])[1] ?? '-').padStart(5)} dB  ${m.toFixed(1).padStart(5)} LUFS  phone ${mp.toFixed(1).padStart(5)}${m - mp > 6 ? ' (loses its weight on a phone)' : '                            '}  ${e.file.split('/').pop()}`);
 }
