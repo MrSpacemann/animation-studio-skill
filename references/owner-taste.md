@@ -72,6 +72,7 @@ template around a small video.
 
 | Date | Film | The owner's reaction | What it teaches | What would catch it next time |
 |---|---|---|---|---|
+| 22 Dec 2026 | Alexandria rematch, one scene in filmed 3D, the look still and the finished shot | "wow very impressive!", then "i am very very impressed by video quality!!!" | Real materials, real light and true detail land harder than any drawn look so far | `styles/filmed/`; offer it for hero scenes, with its render time said out loud |
 | 2 Dec 2026 | example launch trailer (manual look), Stop 1 | liked the style, but not the opening picture | An exploded part with no context is not a picture of anything; a stranger needs the whole object first, or one thing to follow | The storyboard stop (cards before art); the idea's "someone to follow" |
 | 2 Dec 2026 | example launch trailer, Stop 2 | approved, with the music fitted | Music fitted so its main section lands on the reveal | `music.mjs fit` |
 | 2 Dec 2026 | Skill test films (Tidepool launch, bees short) | decent, but the endings need work | Endings are the weak spot: both films stop rather than land (a callback, a payoff picture held still, a last line that echoes the first) | Not yet: recipes' "Ending" sections, a critic check on the last 3 s |

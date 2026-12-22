@@ -55,6 +55,9 @@ From Finn Ardley's and Mau Baron's kits (`research/2026-12-12-finn-and-mau-kits.
   not slide. Plan the release frame as carefully as the contact frame.
 - **Weight shows in the start:** a heavy object starts slow and keeps going; a small one starts and stops quick.
 - **A hit has three parts:** 3–5 frames accelerating into it, 2–4 frames nearly still at contact, then a slower release.
+- **A heavy thing never stops dead.** On the contact frame: a low corner strikes first, the dust starts, the camera
+  jolts. After it: a rock back over about 10 frames, one small overshoot, then small things still settling (the filmed
+  demo's first landing had none of this and read as clipping, not impact).
 - **Carry speed across a cut:** an object leaving fast enters the next shot fast, in the same screen direction.
 - **Blur on travel, sharp on holds:** eyes and lettering are sharp whenever the shot rests.
 - **Land the visual on the stressed word:** the contact or the change sits on the stressed syllable's frame

@@ -2,14 +2,14 @@
 
 A [Claude Code](https://claude.com/claude-code) skill that makes animated videos in code (three.js, canvas, SVG) that
 don't look like AI slop: product launch films, explainers, and social shorts for Reels, TikTok and YouTube Shorts.
-Every frame is rendered by a real browser and stitched to MP4.
+Every frame is rendered by a real browser (or, for the filmed look, by Blender driven from Python) and stitched to MP4.
 
 What makes it different from "ask Claude for an animation":
 
 - **It bans the default first.** Before any art, a fresh subagent writes the film a model *would* make from the bare
   brief; everything in it is off-limits for this film.
-- **Looks are numbers, not adjectives.** Five ready kits (PS1 low poly, pixel art, newspaper explainer, 3D cartoon,
-  exploded product drawing), each with its palette, resolution and rules written as numbers.
+- **Looks are numbers, not adjectives.** Six ready kits (PS1 low poly, pixel art, newspaper explainer, 3D cartoon,
+  exploded product drawing, realistic filmed 3D), each with its palette, resolution and rules written as numbers.
 - **Scripts check every frame:** captions over the drawing, off-palette colours, empty frames, phone-size readability,
   and a measured "dark and cold" score that flags the typical generated look.
 - **Three stops for you:** the story (storyboard), the look (still frames), the rough cut. Nothing gets animated
@@ -31,6 +31,9 @@ pixel look"*. The skill loads by itself. Films are saved in `~/animation-films/<
 The style cards name the reference reel each kit was built from. Their study packs (measured frames) are not
 included: make one with `python3 vendor/youtube_study.py` (`references/study.md`) when you want to compare.
 
+Optional: the filmed 3D look needs `python3 -m pip install bpy OpenEXR scipy pillow numpy` and a lot of render time
+(`styles/filmed/STYLE.md`).
+
 Optional: a voice needs a `FISH_API_KEY` (or `ELEVENLABS_API_KEY`) in your environment; see `references/voice.md`.
 
 ## What's inside
@@ -40,7 +43,7 @@ Optional: a voice needs a `FISH_API_KEY` (or `ELEVENLABS_API_KEY`) in your envir
 | `SKILL.md` | The workflow Claude follows (start here) |
 | `recipes/` | Launch film and social short: story shape, word budget, formats |
 | `references/` | Story, looks, motion, three.js craft, slop tells, the critic, rendering, voice, music, studying references |
-| `styles/` | The five kits, each with a style card and a demo |
+| `styles/` | The six kits, each with a style card and a demo |
 | `lib/`, `scripts/` | The film helpers, renderer and checks |
 | `vendor/` | A music beat finder and a script that measures reference videos |
 | `research/` | The dated research behind the rules |

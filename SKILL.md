@@ -1,6 +1,6 @@
 ---
 name: animation-studio
-description: Use when the owner wants an animated or drawn video made in code - a product launch film or trailer, an explainer, or a social short for Instagram Reels, TikTok or YouTube Shorts - in three.js, canvas or SVG; asks for an animation look (pixel art, PS1 low poly, newspaper-style explainer, 3D cartoon, exploded product drawing, kinetic type); or says an animation looks like AI slop or generic. Renders frame by frame to MP4 on the Mac. Not for films made only from a product's real screen recordings.
+description: Use when the owner wants an animated or drawn video made in code - a product launch film or trailer, an explainer, or a social short for Instagram Reels, TikTok or YouTube Shorts - in three.js, canvas or SVG; asks for an animation look (pixel art, PS1 low poly, newspaper-style explainer, 3D cartoon, exploded product drawing, realistic filmed 3D, kinetic type); or says an animation looks like AI slop or generic. Renders frame by frame to MP4 on the Mac. Not for films made only from a product's real screen recordings.
 ---
 
 # animation-studio
@@ -77,6 +77,10 @@ Films of different kinds use different tools: a rule that names a story shape or
 | `editorial` | newspaper explainer: warm neutrals + ONE accent, flat two-tone shapes, diagram lines, serif captions, year chips, grain | Belltake drones | `styles/editorial/` |
 | `toon` | 3D cartoon: cel shading in 3 steps, ink outlines, soft shadows, round-headed characters, big poses | Afterhour Theory "what if" | `styles/toon/` |
 | `manual` | exploded product drawing: flat two-tone fills, black ink outlines, clear glass, one accent, labels, assembly guides | an example launch trailer; TE field guides | `styles/manual/` |
+| `filmed` | realistic 3D, path-traced by Blender from Python: real materials, one sun, haze, motion blur. Own renderer; about 74 s a frame on a 4-core cloud machine, so days for a whole film | none yet; the Alexandria rematch scene | `styles/filmed/` |
+
+`filmed` does not use the browser: skip `render.mjs`, `check.mjs` and `critic-pack.mjs` for it and follow the steps in
+`styles/filmed/STYLE.md` (its runner is `styles/filmed/kit/render3d.py`). The stops stay the same.
 
 Each `styles/<kit>/STYLE.md` holds the numbers, the story devices that suit it, its own mistakes and how to check it.
 Shared helpers: `/lib/film.js` (time, easing, springs, seeded noise, `defineFilm` with formats/palette/marks),
@@ -94,6 +98,7 @@ open-licence fonts in `lib/fonts/`.
 | Critic's folder | `node scripts/critic-pack.mjs <film> --refs <study pack ids> [--format 16x9,1x1] [--stills t,t]` then send `critic/prompt.md` to a fresh Opus subagent |
 | Music | `node scripts/music.mjs fit <film> --track a.mp3` · `node scripts/music.mjs previews <film> --tracks a.mp3,b.mp3,c.mp3` |
 | Voice with word timings | `node scripts/voice.mjs <film> --voice-id <id>` (Fish Audio S3 Pro; `--service elevenlabs`, or `--align <recording> --local` to time a recording free on the Mac: once `bash scripts/setup-local-timings.sh`) |
+| Filmed 3D | `python3 styles/filmed/kit/render3d.py <film> --stills 4.5` · `--preview` (every frame, small) · `--final --minutes 9` (repeat until "left 0") · `--check` · `--encode out.mp4 --audio mix.wav` |
 | Measure against references | `node scripts/compare.mjs <film.mp4> --refs <pack or id>,<pack or id>` (same format and brightness as the film) |
 | A sheet of images | `node scripts/sheet.mjs <folder> --out <sheet.jpg> --width 360` (`--safe` tints what the app covers on 9:16) |
 | Study a reference | `python3 vendor/youtube_study.py '<url>'` (or `--from-file <video.mp4>`; `references/study.md`) |
@@ -111,6 +116,8 @@ renderer error: `references/render.md`.
 | "It avoids every default, so it's good" | Tidy and safe is the next default. Where is the hook, who do we follow, what is surprising? |
 | "I'll see how the look works once it's animated" / "the story will come together in 3D" | Storyboard cards first, stills second. |
 | "The caption can sit over it; it's readable" | `check.mjs` fails it. Move one of them, in every format. |
+| "The still is approved, so start the long render" | Preview every frame small first and show the critic the movement; a slow render is where a weak landing gets expensive. |
+| "One long command will render it overnight" | Commands get stopped. Short batches that save every finished frame lose minutes, not hours. |
 | "It looks fine to me; skip the critic" | The maker cannot see its own defaults. Run it. |
 | "Most of the frame is ground, but the subject is clear" | The references fill the frame. `check.mjs` warns at 80 %. |
 | "These two beats look alike, but the words differ" | One sentence, one picture: if thumbnails can't tell them apart, change one. |

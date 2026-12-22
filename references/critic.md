@@ -53,5 +53,8 @@ the film's idea, and say in `NOTES.md` which you declined and why.
   frame 0; a hand drawn in another style than the chart it touched.
 - A note you disagree with: write down why in the film's `NOTES.md` and tell the owner at the stop. Never silently
   drop it.
+- For a slow renderer, run the critic on the MOVEMENT before the final: a sheet of the whole shot, every single frame
+  around each hit, and two or three full-size frames. On the filmed demo that one-minute review found the weightless
+  landing and white fringes just after a 3-hour render had started; it should have come before.
 - A complaint that repeats across films becomes a line in `references/slop-tells.md` (and a check if a script can
   catch it).
