@@ -94,6 +94,9 @@ Every sound effect taken from a library comes from the same free list as music (
 
 ## Placing effects
 
+Check what the effects are taken for, and that the hits fall on their frames, with the sound checker
+(`references/sound-check.md`) before the owner listens.
+
 From two creators' sound passes (Finn Ardley's explainer kit, Mau Baron's beat-edit kit; `research/2026-12-12-finn-and-mau-kits.md`). The owner's
 rule against "a whoosh on every cut" (`references/slop-tells.md`) still holds: an effect is earned by something on
 screen.
