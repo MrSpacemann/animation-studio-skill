@@ -62,7 +62,8 @@ Films of different kinds use different tools: a rule that names a story shape or
    **Stop 3, the rough cut:** the drafts and their sheets.
 9. **Sound:** `music.mjs previews` with three human-made, free tracks (`references/music.md`); the
    owner picks by ear. A voice is mixed over the music by itself, and so are effects placed in
-   `sound/effects.json` (contacts and impacts only, each on its contact frame: `references/music.md`).
+   `sound/effects.json` (contacts and impacts only, each on its contact frame: `references/music.md`). Check them with
+   `ears.mjs` before the owner listens (`references/sound-check.md`): it names what each effect is taken for (an "ok" is worth something; a wrong name alone is no reason to change a sound).
 10. **Final:** `render.mjs --blur 8` per format (not for stepped looks: pixel, PS1), a no-music copy for launch films,
     `check.mjs` once more, a still of frame 1, a two-line summary. Lessons go in the film's `NOTES.md` ("Lessons for
     the skill": the owner's reactions verbatim and dated, defaults the film still had); only the agent working with the
@@ -97,6 +98,7 @@ open-licence fonts in `lib/fonts/`.
 | Automatic checks | `node scripts/check.mjs <film> [--format 1x1]` (caption over drawing, caption in the app's covered zones on 9:16, palette, off-palette colours, empty frames, phone-size separation, frozen picture, black frames) |
 | Critic's folder | `node scripts/critic-pack.mjs <film> --refs <study pack ids> [--format 16x9,1x1] [--stills t,t]` then send `critic/prompt.md` to a fresh Opus subagent |
 | Music | `node scripts/music.mjs fit <film> --track a.mp3` · `node scripts/music.mjs previews <film> --tracks a.mp3,b.mp3,c.mp3` |
+| Sound checker | `node scripts/ears.mjs film <film>` (each effect: what is it taken for?) · `mix <film.mp4> --cuts 3.6,7.8` · `why` · `hits <film>` · `index <folder>` and `find "Fire+Crackle-Rain"` to pick recordings by sound (once: `bash scripts/setup-ears.sh`; `references/sound-check.md`) |
 | Voice with word timings | `node scripts/voice.mjs <film> --voice-id <id>` (Fish Audio S3 Pro; `--service elevenlabs`, or `--align <recording> --local` to time a recording free on the Mac: once `bash scripts/setup-local-timings.sh`) |
 | Filmed 3D | `python3 styles/filmed/kit/render3d.py <film> --stills 4.5` · `--preview` (every frame, small) · `--final --minutes 9` (repeat until "left 0") · `--check` · `--encode out.mp4 --audio mix.wav` |
 | Measure against references | `node scripts/compare.mjs <film.mp4> --refs <pack or id>,<pack or id>` (same format and brightness as the film) |
@@ -120,6 +122,8 @@ renderer error: `references/render.md`.
 | "One long command will render it overnight" | Commands get stopped. Short batches that save every finished frame lose minutes, not hours. |
 | "It looks fine to me; skip the critic" | The maker cannot see its own defaults. Run it. |
 | "Most of the frame is ground, but the subject is clear" | The references fill the frame. `check.mjs` warns at 80 %. |
+| "The file is called fire.wav, so it sounds like fire" | File names are not evidence. Run `ears.mjs` on every effect, then let the owner listen. |
+| "The sound checker says rain, so I'll replace the fire" | It misnames more than half of good recordings. Compare candidates or ask for an ear; don't swap on a name alone. |
 | "These two beats look alike, but the words differ" | One sentence, one picture: if thumbnails can't tell them apart, change one. |
 | `look.md` says "modern", "sleek", "cinematic", "clean" | Adjectives are where defaults hide. Write numbers. |
 | "The square version is just a crop" | Close-ups need their own square framing; check every format. |
@@ -134,5 +138,5 @@ renderer error: `references/render.md`.
 
 `recipes/launch.md` · `recipes/social.md` · `references/owner-taste.md` (reference films, a rejected trailer, the rules) ·
 `references/story.md` · `references/looks.md` · `references/motion.md` · `references/data.md` · `references/voice.md` ·
-`references/threejs-craft.md` · `references/slop-tells.md` · `references/music.md` · `references/study.md` · `references/critic.md` · `references/render.md` ·
+`references/threejs-craft.md` · `references/slop-tells.md` · `references/music.md` · `references/sound-check.md` · `references/study.md` · `references/critic.md` · `references/render.md` ·
 `styles/<kit>/STYLE.md` · `templates/film/` · `vendor/` (the beat finder and the study script) · `research/` (the dated research behind all of it).
