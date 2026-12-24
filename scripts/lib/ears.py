@@ -305,15 +305,19 @@ def cmd_hits(o, films):
         alone = onset(y, own)
         r = onset(x, at) if x is not None else alone
         notes, look = [], False
-        if r and r[1] >= 6:
+        if x is not None and at >= len(x) / SR:
+            notes.append(f'not in this mix, which ends at {len(x) / SR:.1f} s')
+            look = True
+        elif r and r[1] >= 6:
             off = 1000 * (r[0] - (at if x is not None else own))
             notes.append(f'{off:+5.0f} ms, rises {r[1]:.0f} dB')
             look = abs(off) > 80
-        else:
-            if x is not None and at >= len(x) / SR:
-                notes.append(f'not in this mix, which ends at {len(x) / SR:.1f} s')
+            own_off = 1000 * (alone[0] - own) if alone and alone[1] >= 6 else 0
+            if x is not None and abs(own_off) > 80 and not look:  # the jump in the mix is a neighbour's
+                notes.append(f'but the effect alone is {own_off:+.0f} ms off')
                 look = True
-            elif x is not None and alone and alone[1] >= 6:
+        else:
+            if x is not None and alone and alone[1] >= 6:
                 notes.append('no clear attack within 0.25 s in the mix, though the effect alone has one: missing, or under something louder')
                 look = True
             else:
