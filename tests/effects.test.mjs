@@ -108,6 +108,24 @@ test('the renderer and sfx-preview give an effects-only film the same sound, wit
   assert.ok(Math.abs(peakAt(rendered, 1.1) - peakAt(rendered, 2.1) - 12) < 1, 'the 12 dB between the two hits is kept');
 });
 
+test('a part that starts after the first effect has ended still finishes, in the renderer and in sfx-preview', async () => {
+  const film = join(dir, 'late'), fps = 10; // ffmpeg 6.1 used to run forever here
+  mkdirSync(join(film, 'sound'), { recursive: true });
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=1000:duration=0.2:sample_rate=48000', join(film, 'sound/beep.wav')]);
+  writeFileSync(join(film, 'sound/effects.json'), JSON.stringify({ effects: [{ file: 'beep.wav', hit: 1 }, { file: 'beep.wav', hit: 4 }] }));
+  const frame = execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'color=c=gray:s=64x64:d=0.1', '-frames:v', '1', '-c:v', 'png', '-f', 'image2pipe', 'pipe:1']);
+  const part = join(film, 'part.mp4'), whole = join(film, 'whole.mp4');
+  for (const [out, n, from] of [[part, 30, 2], [whole, 50, 0]]) {
+    const enc = startEncoder({ out, fps, draft: true, audioLength: n / fps, sfx: loadEffects(film, from) });
+    const stop = setTimeout(() => enc.abort(), 20_000);
+    for (let i = 0; i < n; i++) await enc.write(frame);
+    await enc.finish(); clearTimeout(stop);
+  }
+  const r = preview([film, '--video', whole, '--out', join(film, 'window.mp4'), '--from', '2']);
+  assert.equal(r.status, 0, r.stderr);
+  for (const f of [part, join(film, 'window.mp4')]) assert.ok(peakAt(f, 2.05) > -30, `${f}: the second beep is there`);
+});
+
 test('sfx-preview never writes over the rendered film, and never drops a voice or music without being told to', () => {
   const film = join(dir, 'safe');
   mkdirSync(join(film, 'sound'), { recursive: true }); mkdirSync(join(film, 'voice'));

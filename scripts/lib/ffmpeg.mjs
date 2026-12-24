@@ -95,6 +95,8 @@ export function startEncoder({ out, fps, blur = 1, draft = false, audio, imageCo
       streams.push('[m]');
     }
     if (voiceIn > 0) { graph.push(`[${voiceIn}:a]apad[vo]`); streams.push('[vo]'); }
+    // effects only: a silent track first, because ffmpeg 6.1 never ends when the first effect was already over at --from
+    if (!streams.length) { graph.push('anullsrc=r=48000:cl=stereo[base]'); streams.push('[base]'); }
     effects.forEach((e, i) => { graph.push(`[${e.input}:a]${effectChain(e)}[fx${i}]`); streams.push(`[fx${i}]`); });
     graph.push(streams.length > 1
       ? `${streams.join('')}amix=inputs=${streams.length}:duration=first:normalize=0,${tail.join(',')}[a]`

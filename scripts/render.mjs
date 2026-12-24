@@ -107,6 +107,7 @@ function parse(argv) {
   if (opts.effects) { try { opts.effects = loadEffects(filmRoot) !== null; } catch (e) { fail(e.message); } }
   // said out loud, because the film is quieter than one with music or a voice, which render.mjs brings to -14 LUFS
   if (opts.effects && !opts.audio && !opts.voice) console.error(`Effects only (no music, no voice): the gains in sound/effects.json are kept, not brought to -14 LUFS; "masterDb" there sets the level${values.loudness === undefined ? '' : ', so --loudness does nothing here'} (references/music.md).`);
+  else if (opts.effects && loadEffects(filmRoot)?.masterDb) console.error('"masterDb" in sound/effects.json is not used: it is for films with effects only, and this one has music or a voice.');
   // a part render gets its own name, so it never replaces the full draft or film
   const part = opts.from !== undefined || opts.to !== undefined ? `-${opts.from ?? 0}s-${opts.to !== undefined ? `${opts.to}s` : 'end'}` : '';
   const fmt = opts.format ? `-${opts.format}` : '';

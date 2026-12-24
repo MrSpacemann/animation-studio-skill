@@ -15,6 +15,7 @@ import { existsSync, renameSync, rmSync, statSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { loadEffects, effectChain, effectsBus } from './lib/effects.mjs';
+import { assertOutsideGit } from './lib/guards.mjs';
 
 const fail = (msg) => { console.error(msg); process.exit(1); };
 const USAGE = 'usage: sfx-preview.mjs <film> --video <rendered.mp4> --out <preview.mp4> [--from s --to s] [--fade s] [--effects-only]';
@@ -41,6 +42,7 @@ if (!sfx?.effects.length) fail(`no effects to mix in ${join(film, 'sound', 'effe
 // by file, not by spelling: "film.mp4" and "./film.mp4", a link, or another case on a Mac are the same file
 const same = (a, b) => { try { const x = statSync(a), y = statSync(b); return x.dev === y.dev && x.ino === y.ino; } catch { return false; } };
 if (same(out, video)) fail('--out is the video itself: that would write over the rendered film. Give --out another name.');
+try { assertOutsideGit(out); } catch (e) { fail(e.message); }
 const more = [[join(film, 'voice', 'words.json'), 'a voice'], [join(film, 'voice', 'voice.mp3'), 'a voice'], [join(film, 'music-licence.txt'), 'music']]
   .filter(([f]) => existsSync(f)).map(([, what]) => what);
 if (more.length && !values['effects-only']) fail(`this film has ${[...new Set(more)].join(' and ')}, and this script mixes effects only: the new file would lose it. Mix it with render.mjs, or add --effects-only to hear the effects alone.`);
@@ -50,7 +52,8 @@ const input = ['-v', 'error', '-y', '-ss', String(from), '-t', String(length), '
 const graph = [];
 sfx.effects.forEach((e, i) => { input.push('-i', e.file); graph.push(`[${i + 1}:a]${effectChain(e)}[fx${i}]`); });
 const mix = sfx.effects.map((_, i) => `[fx${i}]`).join('');
-graph.push(`${mix}amix=inputs=${sfx.effects.length}:duration=longest:normalize=0,atrim=end=${length.toFixed(3)},${effectsBus(sfx, to >= duration - 0.001 ? { length, fade } : {}).join(',')},aresample=48000[a]`);
+// a silent track first: ffmpeg 6.1 never ends when the first effect was already over before --from
+graph.push(`anullsrc=r=48000:cl=stereo[base];[base]${mix}amix=inputs=${sfx.effects.length + 1}:duration=first:normalize=0,atrim=end=${length.toFixed(3)},${effectsBus(sfx, to >= duration - 0.001 ? { length, fade } : {}).join(',')},aresample=48000[a]`);
 const r = spawnSync('ffmpeg', [...input, '-filter_complex', graph.join(';'), '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '320k', '-ar', '48000', '-movflags', '+faststart', partial], { encoding: 'utf8' });
 if (r.status !== 0) { rmSync(partial, { force: true }); fail(r.error ? `ffmpeg could not start: ${r.error.message}` : r.stderr); }
 renameSync(partial, out);
@@ -59,7 +62,7 @@ const m = spawnSync('ffmpeg', ['-hide_banner', '-i', out, '-af', 'ebur128=peak=t
 const summary = m.slice(m.lastIndexOf("Summary:")); const pick = (re) => (summary.match(re) ?? [])[1];
 const peak = Number(pick(/Peak:\s+(-?[\d.]+) dBFS/));
 console.log(`${out}\neffects only: any music or voice in ${values.video} is not in it`);
-console.log(`mix: ${pick(/I:\s+(-?[\d.]+) LUFS/)} LUFS, true peak ${peak} dBFS${peak > -2 ? ' (over the -2 limit: the AAC encoder adds to sharp hits; lower masterDb or the loudest hit)' : ''}`);
+console.log(`mix: ${pick(/I:\s+(-?[\d.]+) LUFS/)} LUFS, true peak ${Number.isFinite(peak) ? `${peak} dBFS` : 'none (the mix is silent)'}${peak > -2 ? ' (over the -2 limit: the AAC encoder adds to sharp hits; lower masterDb or the loudest hit)' : ''}`);
 // Quiet stretches: runs of 5 s or more where nothing in the mix gets louder than -30 LUFS (momentary), so only the room
 // tone is left. On a phone speaker those read as the sound dropping out; give the longest ones a quiet sound for
 // something on screen (water at a quay, a pen, a chair) rather than raising everything.
