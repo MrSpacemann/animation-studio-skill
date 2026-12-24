@@ -18,7 +18,7 @@ done
 command -v ffmpeg >/dev/null || { echo "ffmpeg is needed (Mac: brew install ffmpeg)"; exit 1; }
 
 # made again when an earlier try left it half made (no pip in it)
-"$HOME_DIR/venv/bin/python" -m pip --version >/dev/null 2>&1 || "$PY" -m venv --clear "$HOME_DIR/venv" ||
+"$HOME_DIR/venv/bin/python" -m pip --version >/dev/null 2>&1 || "$PY" -m venv "$HOME_DIR/venv" ||
   { echo "Python could not make its environment (Ubuntu or Debian: sudo apt install python3-venv, then run this again)"; exit 1; }
 "$HOME_DIR/venv/bin/python" -m pip install -q numpy scipy h5py
 

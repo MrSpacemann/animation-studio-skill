@@ -82,6 +82,9 @@ test('hits marks a forgotten lead, also when background noise starts right on th
   const [late, noisy, right, steady] = ears(['hits', far]).stdout.split('\n').filter((l) => l.includes('.wav'));
   assert.match(late, /loudest moment is at \+(69|70|71)\d ms.*LOOK/); assert.match(noisy, /loudest moment is at \+(39|40|41)\d ms.*LOOK/);
   assert.doesNotMatch(right, /LOOK/); assert.doesNotMatch(steady, /LOOK/);
+  make('quiet.wav', 'anoisesrc=amplitude=0.0001', 8); // a mix the effects are missing from, and that ends before the last one
+  const inMix = ears(['hits', far, '--mix', join(tmp, 'quiet.wav')]).stdout.split('\n').filter((l) => l.includes('.wav'));
+  assert.match(inMix[2], /missing, or under something louder.*LOOK/); assert.match(inMix[3], /ends at 8\.0 s.*LOOK/);
 });
 
 test('film: words like "small" or "sound" never earn an ok, and .opus recordings are indexed', { skip }, () => {

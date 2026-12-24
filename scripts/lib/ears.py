@@ -302,17 +302,23 @@ def cmd_hits(o, films):
     for e, start, y in sorted(fx, key=lambda q: float(q[0]['hit'])):
         at, y = float(e['hit']), np.r_[pad, y]
         own = at - start + 1  # the hit, inside y
-        r = onset(x, at) if x is not None else onset(y, own)
+        alone = onset(y, own)
+        r = onset(x, at) if x is not None else alone
         notes, look = [], False
         if r and r[1] >= 6:
             off = 1000 * (r[0] - (at if x is not None else own))
             notes.append(f'{off:+5.0f} ms, rises {r[1]:.0f} dB')
             look = abs(off) > 80
-            near = own + off / 1000
         else:
-            notes.append('no clear attack within 0.25 s (a bed or a swell' + (', or under something louder)' if x is not None else ')'))
-            near = own
-        when, louder = loudest(y, near)
+            if x is not None and at >= len(x) / SR:
+                notes.append(f'not in this mix, which ends at {len(x) / SR:.1f} s')
+                look = True
+            elif x is not None and alone and alone[1] >= 6:
+                notes.append('no clear attack within 0.25 s in the mix, though the effect alone has one: missing, or under something louder')
+                look = True
+            else:
+                notes.append('no clear attack within 0.25 s (a bed or a swell)')
+        when, louder = loudest(y, alone[0] if alone and alone[1] >= 6 else own)  # always the effect alone: in a mix, neighbours are louder
         if abs(when - own) > .08 and louder >= 6:
             notes.append(f'but its loudest moment is at {1000 * (when - own):+.0f} ms, {louder:.0f} dB louder: is that the hit? (fine for a bed)')
             look = True

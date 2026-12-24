@@ -12,7 +12,7 @@ Measured on 77 recordings whose subject is known (21 on 23 Dec 2026, 56 fresh on
 | What it says | How often it held |
 |---|---|
 | The right name is somewhere in its top five | 33 of 77 (11 of 21, then 22 of 56) |
-| A wrong description passes as "ok" | about 1 in 20 |
+| A wrong description passes as "ok" | about 1 in 20; words like water, car or door more often (13 or 14 of the 77) |
 | Its first name, when it gives that name 0.5 or more, is right | 11 of 48 |
 | Its first name, at 0.9 or more, is right | 8 of 16 |
 
@@ -38,7 +38,7 @@ Measured on 77 recordings whose subject is known (21 on 23 Dec 2026, 56 fresh on
 | 2. Each effect alone | `film <film>` | add `"is": "a fire crackling"` to an entry in `effects.json` (the renderer ignores it) and it says ok or LOOK (what each is worth: above) |
 | 3. The mix, shot by shot | `mix <film.mp4> --cuts 3.6,7.8,12.4` | the scene's own sounds should lead; a shot far quieter than its neighbours; `LOSES ITS WEIGHT` on a phone |
 | 4. A wrong name in the mix | `why <film> --from 3.6 --to 7.8 "Steam"` | it leaves out one effect at a time: the one whose absence drops the name is the cause |
-| 5. Hits on their times | `hits <film>` (alone), `hits <film> --mix mix.wav` (as heard) | It compares the sound with the `hit` you wrote and never sees the picture: put `hit` on the first frame of contact by looking at the frames (`references/music.md`). Over 80 ms off is marked, and so is a loudest moment far from `hit`; a swell that leads its picture on purpose may stay, and `NOTES.md` says so |
+| 5. Hits on their times | `hits <film>` (alone), `hits <film> --mix mix.wav` (as heard) | It compares the sound with the `hit` you wrote and never sees the picture: put `hit` on the first frame of contact by looking at the frames (`references/music.md`). In a busy mix `--mix` often finds a neighbour's attack instead, so trust the plain run and use `--mix` to find hits that are buried or missing. Over 80 ms off is marked, and so is a loudest moment far from `hit`; a swell that leads its picture on purpose may stay, and `NOTES.md` says so |
 
 Then the owner listens to a short preview (the listen stop): the pass finds some of the wrong sounds, the owner finds the rest and the bad ones.
 A film whose sound is built by its own script (no `effects.json`) can still use `name`, `mix`, `index` and `find`.
