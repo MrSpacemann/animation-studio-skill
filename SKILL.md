@@ -42,6 +42,8 @@ Films of different kinds use different tools: a rule that names a story shape or
 4. **`beats.md`** (one sentence, one picture, one action, a text zone, times), then **`storyboard.mjs`**: timed cards
    at real reading speed; it names every beat held under the reading time.
    **Stop 1, the story:** the owner sees the storyboard (MP4 + sheet) before any art.
+   Show the boldest version of the idea, not the safe one: the owner can always tone it down, and a tame first draft
+   costs a round (Alexandria: the owner had to ask for "the cooler the better").
 5. **`look.md`:** read `references/owner-taste.md`; choose a kit or a new craft tradition (`references/looks.md`),
    2–3 reference films with study packs (`references/study.md`), the numbers table, a layout plan per format, the banned
    list. Numbers, never adjectives. With a kit, start the page from its demo (`cp styles/<kit>/demo/index.html
@@ -52,6 +54,8 @@ Films of different kinds use different tools: a rule that names a story shape or
    FAIL), **`critic-pack.mjs --stills <the style frames' times>`** + the critic (`references/critic.md`, at most two
    rounds per stage). A short motion test is allowed.
    **Stop 2, the look:** stills sheet, phone sheet, five lines of `look.md`.
+   When the owner wants to choose a look, offer five or six that differ in kind (medium, era, dimension, colour), not
+   neighbours of one idea, each with one line on why it suits the story (Alexandria took three rounds to find one).
 7. **Voice** (social films, or when the owner chooses): `voice.txt` from the approved beats, then `voice.mjs` for the
    voice with word timings (`references/voice.md`); the film's timing follows the voice.
 8. **Animate** (`references/motion.md`; three.js: `references/threejs-craft.md`). Draft per format, then
@@ -99,6 +103,7 @@ open-licence fonts in `lib/fonts/`.
 | Critic's folder | `node scripts/critic-pack.mjs <film> --refs <study pack ids> [--format 16x9,1x1] [--stills t,t]` then send `critic/prompt.md` to a fresh Opus subagent |
 | Music | `node scripts/music.mjs fit <film> --track a.mp3` · `node scripts/music.mjs previews <film> --tracks a.mp3,b.mp3,c.mp3` |
 | Sound checker | `node scripts/ears.mjs film <film>` (each effect: what is it taken for?) · `mix <film.mp4> --cuts 3.6,7.8` · `why` · `hits <film>` · `index <folder>` and `find "Fire+Crackle-Rain"` to pick recordings by sound (once: `bash scripts/setup-ears.sh`; `references/sound-check.md`) |
+| New effects on a rendered film | `node scripts/sfx-preview.mjs <film> --video <film.mp4> --out <new.mp4> [--from 20 --to 37]` (effects-only films; no new picture render; prints how loud each hit is) |
 | Voice with word timings | `node scripts/voice.mjs <film> --voice-id <id>` (Fish Audio S3 Pro; `--service elevenlabs`, or `--align <recording> --local` to time a recording free on the Mac: once `bash scripts/setup-local-timings.sh`) |
 | Filmed 3D | `python3 styles/filmed/kit/render3d.py <film> --stills 4.5` · `--preview` (every frame, small) · `--final --minutes 9` (repeat until "left 0") · `--check` · `--encode out.mp4 --audio mix.wav` |
 | Measure against references | `node scripts/compare.mjs <film.mp4> --refs <pack or id>,<pack or id>` (same format and brightness as the film) |
@@ -107,6 +112,17 @@ open-licence fonts in `lib/fonts/`.
 
 The film page contract (every frame a pure function of `t`, offline, the determinism check, formats) and every
 renderer error: `references/render.md`.
+
+## Sending a video to the owner (every stop and the final)
+
+- **Review it yourself first.** Before each stop, write your own feedback on what you are about to send: what is weak,
+  what you did not check, what you would change with more time. Fix what you can, then send it with the rest named.
+  On the Alexandria film every self-review the owner asked for found real problems that could have been fixed first.
+- **Say only what you checked.** "Every hit is on its frame" means every one was looked at; otherwise name the ones
+  you checked.
+- **Send a phone copy with it,** about 10 MB: `ffmpeg -i film.mp4 -vf scale=720:-2 -c:v libx264 -crf 28 -preset medium
+  -pix_fmt yuv420p -c:a copy -movflags +faststart film-phone.mp4` (copy the sound, never re-encode it: `references/music.md`).
+  A full-size file of 100 MB or more may not load on the owner's phone.
 
 ## Red flags: stop and re-decide
 
@@ -121,6 +137,8 @@ renderer error: `references/render.md`.
 | "The still is approved, so start the long render" | Preview every frame small first and show the critic the movement; a slow render is where a weak landing gets expensive. |
 | "One long command will render it overnight" | Commands get stopped. Short batches that save every finished frame lose minutes, not hours. |
 | "It looks fine to me; skip the critic" | The maker cannot see its own defaults. Run it. |
+| "The owner will tell me what's wrong" | Do the self-review before sending; the owner's time is the most expensive check. |
+| "I'll ask the owner to download the sounds" | Look for a route you can reach yourself first (CC0 collections on GitHub). Ask last. A reference film you can't open is different: ask for the file, never guess what is in it. |
 | "Most of the frame is ground, but the subject is clear" | The references fill the frame. `check.mjs` warns at 80 %. |
 | "The file is called fire.wav, so it sounds like fire" | File names are not evidence. Run `ears.mjs` on every effect, then let the owner listen. |
 | "The sound checker says rain, so I'll replace the fire" | It misnames more than half of good recordings. Compare candidates or ask for an ear; don't swap on a name alone. |

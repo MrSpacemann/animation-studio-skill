@@ -4,6 +4,7 @@
 //   {
 //     "impacts": [18.3],          // film seconds where the music dips just before a hit (optional)
 //     "dipDb": -6, "dipLead": 0.14, // how far and how long before each impact the music dips (optional)
+//     "masterDb": 0,              // effects-only films: one fixed gain on the whole mix, no loudness normalising (optional)
 //     "effects": [
 //       { "file": "boom.wav", "hit": 18.3, "lead": 0.33, "gain": -2.5, "in": 0, "out": 3.2, "fadeIn": 0.01, "fadeOut": 0.6 }
 //     ]
@@ -57,7 +58,7 @@ export function parseEffects(j, dir, offset = 0, where = 'effects.json') {
     let start = hit - lead - offset;
     if (start < 0) { from += -start; start = 0; } // a part render that begins inside the effect
     if (out !== undefined && from >= out) return; // the whole effect is before the rendered part
-    effects.push({ file, start, in: from, out, gain: num(e.gain, 'gain', w, { fallback: 0 }),
+    effects.push({ file, start, hitAt: hit - offset, in: from, out, gain: num(e.gain, 'gain', w, { fallback: 0 }),
       fadeIn: num(e.fadeIn, 'fadeIn', w, { min: 0, fallback: 0 }), fadeOut: num(e.fadeOut, 'fadeOut', w, { min: 0, fallback: 0 }) });
   });
   const impacts = j.impacts ?? [];
@@ -66,7 +67,8 @@ export function parseEffects(j, dir, offset = 0, where = 'effects.json') {
   const dipDb = num(j.dipDb, 'dipDb', where, { fallback: -6 });
   const dips = impacts.map((t, i) => num(t, `impacts[${i}]`, where, { min: 0 }) - offset)
     .filter((t) => t > 0).map((t) => [Math.max(0, t - dipLead), t]);
-  return { effects, dips, dipDb };
+  const masterDb = num(j.masterDb, 'masterDb', where, { fallback: 0 });
+  return { effects, dips, dipDb, masterDb };
 }
 
 /** ffmpeg filter chain for one effect, from its input to a stereo 48 kHz stream that starts at the right time. */
@@ -78,6 +80,20 @@ export function effectChain(e) {
   if (e.start > 0) f.push(`adelay=delays=${Math.round(e.start * 1000)}:all=1`);
   f.push('apad');
   return f.join(',');
+}
+
+/**
+ * The bus after the effects are mixed, for an effects-only film (no music, no voice). No loudnorm: its dynamic mode
+ * lifts the quiet gaps, and the limiter then flattened every hit to one peak, so a lamp click was as loud as a roof
+ * caving in (Alexandria film, 18 Dec 2026). Instead: one fixed gain (masterDb) and a limiter at -3 dB that catches the
+ * tops of the loudest hits. A bus compressor was tried and dropped: slow, it changed nothing; fast, it pulled the roof
+ * below a stool scrape. The order comes from each effect's gain. The renderer and scripts/sfx-preview.mjs both use
+ * this, so they never drift. `length` and `fade` (s): the closing fade, before the limiter as in a film with music.
+ */
+export function effectsBus(sfx, { length, fade = 0 } = {}) {
+  return [`volume=${sfx?.masterDb ?? 0}dB`,
+    ...(length && fade > 0 ? [`afade=t=out:st=${Math.max(0, length - fade).toFixed(3)}:d=${fade}`] : []),
+    'alimiter=limit=0.7:level=0:attack=5:release=200'];
 }
 
 /** The music's dips before each impact, as volume filters (empty when there are none). */

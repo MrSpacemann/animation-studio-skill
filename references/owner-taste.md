@@ -76,6 +76,10 @@ template around a small video.
 | 2 Dec 2026 | example launch trailer (manual look), Stop 1 | liked the style, but not the opening picture | An exploded part with no context is not a picture of anything; a stranger needs the whole object first, or one thing to follow | The storyboard stop (cards before art); the idea's "someone to follow" |
 | 2 Dec 2026 | example launch trailer, Stop 2 | approved, with the music fitted | Music fitted so its main section lands on the reveal | `music.mjs fit` |
 | 2 Dec 2026 | Skill test films (Tidepool launch, bees short) | decent, but the endings need work | Endings are the weak spot: both films stop rather than land (a callback, a payoff picture held still, a last line that echoes the first) | Not yet: recipes' "Ending" sections, a critic check on the last 3 s |
+| 16 Dec 2026 | Library of Alexandria what-if (social), Stop 1 | "i want more about some cool inventions that could have come way earlier and how maybe in the present we could be living in a very different and futuristic way. the cooler the better" | The first story was the tame version of the idea; the owner had to ask for the bold one | Stop 1 shows the boldest version first (SKILL.md step 4) |
+| 16 Dec 2026 | Library of Alexandria, Stop 2 | "this 2d kinda suck. what styles do u think would be better", then "give other styles" twice | Looks were offered in three rounds of near neighbours before one landed (inventor's notebook) | Stop 2 options differ in kind (SKILL.md step 5) |
+| 18 Dec 2026 | Library of Alexandria, rough cut | "the video is not loading, idk if it my wifi or what but i can't see it" | A full-size 160 MB file doesn't load on a phone | A phone copy with every video sent (SKILL.md "Sending a video") |
+| 18 Dec 2026 | Library of Alexandria, sound | "give yourself some feedback", then "If you already see that you can do better, then please fix it" | Each self-review the owner asked for found real, fixable problems: the agent should have run it before sending | The self-review before every stop (SKILL.md "Sending a video") |
 
 ## How to add to this file
 
