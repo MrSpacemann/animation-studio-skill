@@ -63,7 +63,7 @@ Films of different kinds use different tools: a rule that names a story shape or
 9. **Sound:** `music.mjs previews` with three human-made, free tracks (`references/music.md`); the
    owner picks by ear. A voice is mixed over the music by itself, and so are effects placed in
    `sound/effects.json` (contacts and impacts only, each on its contact frame: `references/music.md`). Check them with
-   `ears.mjs` before the owner listens (`references/sound-check.md`): it names what each effect is taken for.
+   `ears.mjs` before the owner listens (`references/sound-check.md`): it names what each effect is taken for (an "ok" is worth something; a wrong name alone is no reason to change a sound).
 10. **Final:** `render.mjs --blur 8` per format (not for stepped looks: pixel, PS1), a no-music copy for launch films,
     `check.mjs` once more, a still of frame 1, a two-line summary. Lessons go in the film's `NOTES.md` ("Lessons for
     the skill": the owner's reactions verbatim and dated, defaults the film still had); only the agent working with the
@@ -122,7 +122,8 @@ renderer error: `references/render.md`.
 | "One long command will render it overnight" | Commands get stopped. Short batches that save every finished frame lose minutes, not hours. |
 | "It looks fine to me; skip the critic" | The maker cannot see its own defaults. Run it. |
 | "Most of the frame is ground, but the subject is clear" | The references fill the frame. `check.mjs` warns at 80 %. |
-| "The file is called fire.wav, so it sounds like fire" | Fire loops were heard as rain. Run `ears.mjs` on every effect, then let the owner listen. |
+| "The file is called fire.wav, so it sounds like fire" | File names are not evidence. Run `ears.mjs` on every effect, then let the owner listen. |
+| "The sound checker says rain, so I'll replace the fire" | It misnames more than half of good recordings. Compare candidates or ask for an ear; don't swap on a name alone. |
 | "These two beats look alike, but the words differ" | One sentence, one picture: if thumbnails can't tell them apart, change one. |
 | `look.md` says "modern", "sleek", "cinematic", "clean" | Adjectives are where defaults hide. Write numbers. |
 | "The square version is just a crop" | Close-ups need their own square framing; check every format. |

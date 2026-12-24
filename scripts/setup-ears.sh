@@ -7,7 +7,7 @@
 # Google's YAMNet sound recogniser (Apache 2.0, a 15 MB weights file and its list of 521 sound names). No account, no key;
 # the film's sound never leaves the computer. Needs Python 3.10+, ffmpeg and curl. Safe to run again.
 set -euo pipefail
-HOME_DIR="$HOME/.cache/animation-studio/ears"
+HOME_DIR="${EARS_HOME:-$HOME/.cache/animation-studio/ears}"
 mkdir -p "$HOME_DIR"
 
 PY=""
@@ -17,7 +17,9 @@ done
 [ -n "$PY" ] || { echo "Python 3.10 or newer is needed (Mac: brew install python@3.12)"; exit 1; }
 command -v ffmpeg >/dev/null || { echo "ffmpeg is needed (Mac: brew install ffmpeg)"; exit 1; }
 
-[ -x "$HOME_DIR/venv/bin/python" ] || "$PY" -m venv "$HOME_DIR/venv"
+# made again when an earlier try left it half made (no pip in it)
+"$HOME_DIR/venv/bin/python" -m pip --version >/dev/null 2>&1 || "$PY" -m venv --clear "$HOME_DIR/venv" ||
+  { echo "Python could not make its environment (Ubuntu or Debian: sudo apt install python3-venv, then run this again)"; exit 1; }
 "$HOME_DIR/venv/bin/python" -m pip install -q numpy scipy h5py
 
 # is <file> <sha256>: is this the expected file?

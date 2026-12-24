@@ -65,4 +65,26 @@ test('bad input is named, not a crash', { skip }, () => {
   assert.match(ears(['find', 'Trane whistle', '--index', join(tmp, 'none.npz')]).stderr, /score a folder/);
   assert.match(ears(['why', film, '--from', '5', '--to', '7', 'steam wh']).stderr, /did you mean: Steam whistle/);
   assert.match(ears(['film', tmp]).stderr, /no .*effects\.json/);
+  const bad = join(tmp, 'bad'); mkdirSync(join(bad, 'sound'), { recursive: true });
+  writeFileSync(join(bad, 'sound/effects.json'), JSON.stringify({ effects: [{ file: 'burst.wav' }] }));
+  assert.match(ears(['hits', bad]).stderr, /effect 1: "hit" is missing/);
+  assert.match(ears(['mix', join(tmp, 'hum.wav'), '--cuts', '1,x']).stderr, /--cuts must be numbers/);
+});
+
+test('hits does not pass off a hit that is far from its time as a bed', { skip }, () => {
+  const far = join(tmp, 'far'); mkdirSync(join(far, 'sound'), { recursive: true });
+  make('far/sound/late.wav', "aevalsrc='if(gt(t,0.7),0.8*exp(-12*(t-0.7))*(random(0)*2-1),0)'", 1.2);
+  make('far/sound/swell.wav', "aevalsrc='0.4*t/3*(random(0)*2-1)'", 3);
+  writeFileSync(join(far, 'sound/effects.json'), JSON.stringify({ effects: [{ file: 'late.wav', hit: 4 }, { file: 'swell.wav', hit: 9, lead: 2 }] }));
+  const out = ears(['hits', far]).stdout;
+  assert.match(out, /late\.wav.*\+(69|70|71)\d ms.*LOOK/); assert.match(out, /swell\.wav.*no clear attack/);
+});
+
+test('film: words like "small" or "sound" never earn an ok, and .opus recordings are indexed', { skip }, () => {
+  const f = join(tmp, 'words'); mkdirSync(join(f, 'sound'), { recursive: true });
+  const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', join(tmp, 'noise.wav'), '-c:a', 'libopus', join(f, 'sound/noise.opus')], { encoding: 'utf8' });
+  if (r.status === 0) assert.match(ears(['index', join(f, 'sound'), '--out', join(f, 'o.npz')]).stdout, /1 of 1 recordings/);
+  make('words/sound/hiss.wav', 'anoisesrc=color=white:seed=2:amplitude=0.6', 2);
+  writeFileSync(join(f, 'sound/effects.json'), JSON.stringify({ effects: [{ file: 'hiss.wav', hit: 0, is: 'the sound of a small effect in the room, noise outside' }] }));
+  assert.match(ears(['film', f]).stdout, /LOOK .*hiss\.wav/);
 });

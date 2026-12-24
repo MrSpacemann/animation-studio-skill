@@ -8,7 +8,8 @@ Run it through  node scripts/ears.mjs <command>  (bash scripts/setup-ears.sh onc
                                          stretch by stretch: level, what a phone speaker loses, what it sounds like
   why   <film> --from 3 --to 7 "Steam" ["Train"]
                                          which effect makes that stretch sound like steam: leaves one out at a time
-  hits  <film> [--mix mix.wav]           does each effect's attack fall on its contact frame? (--mix: in the finished mix)
+  hits  <film> [--mix mix.wav]           does each effect's attack fall on its "hit" time? (--mix: in the finished mix)
+                                         It never sees the picture: whether "hit" is the contact frame, check in the frames
   index <folder> [--out sounds.npz]      score a folder of recordings once, so it can be searched by sound
   find  "Fire+Crackle-Rain" [--n 8] [--min 1] [--index sounds.npz]
                                          the recordings that sound most like that (names as in  names)
@@ -35,7 +36,7 @@ from scipy.signal import butter, resample_poly, sosfiltfilt
 
 HOME_DIR = os.environ.get('EARS_HOME') or os.path.join(os.path.expanduser('~'), '.cache', 'animation-studio', 'ears')
 SR = 48000
-AUDIO = ('.wav', '.ogg', '.mp3', '.flac', '.m4a', '.aif', '.aiff')
+AUDIO = ('.wav', '.ogg', '.mp3', '.flac', '.m4a', '.aac', '.opus', '.aif', '.aiff')
 NAMES = []
 _weights = {}
 
@@ -150,6 +151,13 @@ def pick(wanted):
 
 
 # ---- level, phone, effects.json ---------------------------------------------------------------------------------------
+def number(v, name):
+    try:
+        return float(v)
+    except ValueError:
+        raise SystemExit(f'--{name} must be numbers (seconds), got "{v}"')
+
+
 def rms_db(v):
     return 20 * np.log10(np.sqrt((np.asarray(v, float) ** 2).mean()) + 1e-9) if len(v) else -180.
 
@@ -164,10 +172,16 @@ def effects(film):
     path = os.path.join(film, 'sound', 'effects.json')
     if not os.path.exists(path):
         raise SystemExit(f'no {path}')
-    with open(path) as f:
-        spec = json.load(f)
+    try:
+        with open(path) as f:
+            spec = json.load(f)
+    except ValueError as err:
+        raise SystemExit(f'{path} is not valid JSON: {err}')
     out, cache = [], {}
-    for e in spec.get('effects', []):
+    for n, e in enumerate(spec.get('effects', []), 1):
+        for k in ('file', 'hit'):
+            if k not in e:
+                raise SystemExit(f'{path} effect {n}: "{k}" is missing')
         p = os.path.join(film, 'sound', e['file'])
         if p not in cache:
             cache[p] = load(p)
@@ -207,9 +221,14 @@ def cmd_name(o, files):
         print(f'{os.path.basename(f):40s} {top(hear(load(f)[:SR * 10]))}')
 
 
+# words that say nothing about the source, and would match names like "Inside, small room" or "Sound effect"
+SMALL_WORDS = set('the and for with from into onto over under near off out its small large big little old new low high soft loud slow fast short long '
+                  'room inside outside sound sounds noise effect one two'.split())
+
+
 def cmd_film(o, films):
     seen = set()
-    print('each effect alone, as heard. Give an entry "is": "a fire crackling" to get a verdict (LOOK = not named as that)')
+    print('each effect alone, as heard. Give an entry "is": "a fire crackling" to get a verdict (ok = also named as that; LOOK = not, which happens to more than half of good recordings: listen or compare, do not swap it for that alone)')
     for e, start, x in sorted(effects(films[0]), key=lambda q: q[1]):
         key = (e['file'], e.get('in', 0), e.get('out'))
         if key in seen:
@@ -218,8 +237,8 @@ def cmd_film(o, films):
         s = hear(x[:SR * 8])
         verdict = ''
         if e.get('is'):
-            meant = [w[:5] for w in re.findall(r'[a-z]{3,}', e['is'].lower())]
-            heard = [w for i in np.argsort(-s)[:6] for w in re.findall(r'[a-z]{3,}', NAMES[i].lower())]
+            meant = [w[:5] for w in re.findall(r'[a-z]{3,}', e['is'].lower()) if w not in SMALL_WORDS]
+            heard = [w for i in np.argsort(-s)[:6] if s[i] >= .1 for w in re.findall(r'[a-z]{3,}', NAMES[i].lower())]
             verdict = 'ok    ' if any(h.startswith(m) for m in meant for h in heard) else 'LOOK  '
         print(f"{verdict}{start:6.2f} s  {e['file'][:32]:32s} {('is ' + e['is'] + ',')[:30] + ' ' if e.get('is') else ''}heard as {top(s, 4)}")
 
@@ -227,7 +246,7 @@ def cmd_film(o, films):
 def cmd_mix(o, files):
     x = load(files[0])
     end = len(x) / SR
-    cuts = [0.] + [float(c) for c in o['cuts'].split(',') if 0 < float(c) < end] if o.get('cuts') else list(np.arange(0, end, float(o.get('step', 2))))
+    cuts = [0.] + [c for c in (number(c, 'cuts') for c in o['cuts'].split(',')) if 0 < c < end] if o.get('cuts') else list(np.arange(0, end, max(.1, number(o.get('step', 2), 'step'))))
     p = phone(x)
     for a, b in zip(cuts, cuts[1:] + [end]):
         s, q = x[int(a * SR):int(b * SR)], p[int(a * SR):int(b * SR)]
@@ -239,7 +258,7 @@ def cmd_mix(o, files):
 
 def cmd_why(o, args):
     film, wanted = args[0], pick(args[1:])
-    a, b = float(o['from']), float(o['to'])
+    a, b = number(o['from'], 'from'), number(o['to'], 'to')
     fx = [q for q in effects(film) if q[1] < b and q[1] + len(q[2]) / SR > a]
     if not wanted or not fx:
         raise SystemExit('why needs a name, and a stretch that has effects in it')
@@ -267,13 +286,16 @@ def onset(x, at, reach=.25):
 def cmd_hits(o, films):
     fx = effects(films[0])
     x = load(o['mix']) if o.get('mix') else None
-    print('the contact frame in effects.json, and how far from it ' + ('the finished mix' if o.get('mix') else 'the effect alone') + ' jumps up (- early, + late)')
+    print('the "hit" time in effects.json (not the picture: check the frame itself too), and how far from it ' + ('the finished mix' if o.get('mix') else 'the effect alone') + ' jumps up (- early, + late)')
     for e, start, y in sorted(fx, key=lambda q: float(q[0]['hit'])):
         at = float(e['hit'])
         r = onset(x, at) if x is not None else onset(np.r_[np.zeros(SR), y], at - start + 1)
         t = at if x is not None else at - start + 1  # alone, the effect starts one second in
-        if not r or r[1] < 6:
-            print(f"{at:7.2f} s  {e['file'][:32]:32s} no clear attack (a bed or a swell{', or under something louder' if x is not None else ''})")
+        far = onset(np.r_[np.zeros(3 * SR), y], t + 2, reach=3) if x is None and (not r or r[1] < 6) else None
+        if far and far[1] >= 25:  # a hit placed far off must not pass for a bed
+            print(f"{at:7.2f} s  {e['file'][:32]:32s} {1000 * (far[0] - t - 2):+5.0f} ms, rises {far[1]:.0f} dB  LOOK: no attack near its time, this is its sharpest one (fine for a bed)")
+        elif not r or r[1] < 6:
+            print(f"{at:7.2f} s  {e['file'][:32]:32s} no clear attack within 0.25 s (a bed or a swell{', or under something louder, or placed far off: run hits without --mix' if x is not None else ''})")
         else:
             off = 1000 * (r[0] - t)
             print(f"{at:7.2f} s  {e['file'][:32]:32s} {off:+5.0f} ms, rises {r[1]:.0f} dB{'  LOOK' if abs(off) > 80 else ''}")
@@ -305,12 +327,13 @@ def cmd_find(o, queries):
         raise SystemExit('score a folder of recordings first: ears.mjs index <folder>')
     z = np.load(path)
     files, seconds, scores = z['path'], z['seconds'], z['scores'].astype(float)
+    low, n = number(o.get('min', 0), 'min'), int(number(o.get('n', 8), 'n'))
     for q in queries:
         rank = np.zeros(len(files))
         for sign, part in re.findall(r'(^|[+-](?=[A-Z]))(.+?)(?=[+-][A-Z]|$)', q):  # split before a capital only: "Hi-hat" is one name
             rank += (-1 if sign == '-' else 1) * scores[:, pick([part])[0]]
         print(f'## {q}')
-        for i in [k for k in np.argsort(-rank) if seconds[k] >= float(o.get('min', 0))][:int(o.get('n', 8))]:
+        for i in [k for k in np.argsort(-rank) if seconds[k] >= low][:n]:
             print(f"  {rank[i]:5.2f} {seconds[i]:6.1f} s  {'/'.join(str(files[i]).split(os.sep)[-2:])}  | {top(scores[i], 3)}")
 
 
