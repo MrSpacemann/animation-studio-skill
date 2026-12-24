@@ -14,6 +14,7 @@
 // The voice track: --voice, else the audio voice/words.json names (voice.mjs, also --align takes), else voice/voice.mp3.
 // Sound effects: <film>/sound/effects.json, when there is one, places each effect on its hit and dips the music before
 // impacts (scripts/lib/effects.mjs, references/music.md "Placing effects"); --no-effects leaves them out.
+// A film with effects only keeps their gains as written ("masterDb" sets the level); it is not brought to --loudness.
 // Default --out: <film>/out/film.mp4 or draft.mp4; a part render (--from/--to) gets -<from>s-<to>s in its name.
 //
 // State diagram (the source of truth for this file):
@@ -104,6 +105,8 @@ function parse(argv) {
   opts.effects = !stills && !values['no-effects'];
   // a broken effects.json fails here, before Chrome opens
   if (opts.effects) { try { opts.effects = loadEffects(filmRoot) !== null; } catch (e) { fail(e.message); } }
+  // said out loud, because the film is quieter than one with music or a voice, which render.mjs brings to -14 LUFS
+  if (opts.effects && !opts.audio && !opts.voice) console.error(`Effects only (no music, no voice): the gains in sound/effects.json are kept, not brought to -14 LUFS; "masterDb" there sets the level${values.loudness === undefined ? '' : ', so --loudness does nothing here'} (references/music.md).`);
   // a part render gets its own name, so it never replaces the full draft or film
   const part = opts.from !== undefined || opts.to !== undefined ? `-${opts.from ?? 0}s-${opts.to !== undefined ? `${opts.to}s` : 'end'}` : '';
   const fmt = opts.format ? `-${opts.format}` : '';

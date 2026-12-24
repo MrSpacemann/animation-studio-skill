@@ -1,12 +1,16 @@
 // Sound effects (scripts/lib/effects.mjs) and their mix in startEncoder: needs ffmpeg, no Chrome.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { dipChain, effectChain, loadEffects, parseEffects } from '../scripts/lib/effects.mjs';
+import { fileURLToPath } from 'node:url';
+import { dipChain, effectChain, effectsBus, loadEffects, parseEffects } from '../scripts/lib/effects.mjs';
 import { startEncoder } from '../scripts/lib/ffmpeg.mjs';
+
+const PREVIEW = fileURLToPath(new URL('../scripts/sfx-preview.mjs', import.meta.url));
+const preview = (args, cwd) => spawnSync('node', [PREVIEW, ...args], { encoding: 'utf8', timeout: 60_000, cwd });
 
 let dir, sound;
 before(() => {
@@ -73,4 +77,55 @@ test('the encoder mixes an effect in and its loudest moment lands on the hit', a
   }
   assert.ok(best > 0, 'the mix has sound');
   assert.ok(Math.abs(at - hit) <= 0.06, `loudest at ${at}s, hit at ${hit}s`);
+});
+
+test('an effects-only film keeps its gains, takes one master gain and fades out; no loudness normalising', () => {
+  assert.equal(parseEffects({ effects: [] }, sound).masterDb, 0);
+  assert.throws(() => parseEffects({ masterDb: 'loud', effects: [] }, sound), /"masterDb" must be a number/);
+  assert.deepEqual(effectsBus({ masterDb: 4 }), ['volume=4dB', 'alimiter=limit=0.7:level=0:attack=5:release=200']);
+  assert.match(effectsBus({}, { length: 10, fade: 0.5 }).join(), /^volume=0dB,afade=t=out:st=9.500:d=0.5,alimiter/);
+});
+
+const peakAt = (file, at) => {
+  const e = spawnSync('ffmpeg', ['-hide_banner', '-ss', String(at), '-t', '0.1', '-i', file, '-vn', '-af', 'volumedetect', '-f', 'null', '-'], { encoding: 'utf8' }).stderr;
+  return Number(e.match(/max_volume: (-?[\d.]+)/)[1]);
+};
+
+test('the renderer and sfx-preview give an effects-only film the same sound, with the order of the gains kept', async () => {
+  const film = join(dir, 'order'), fps = 10, seconds = 4;
+  mkdirSync(join(film, 'sound'), { recursive: true });
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=1000:duration=0.3:sample_rate=48000', join(film, 'sound/beep.wav')]);
+  writeFileSync(join(film, 'sound/effects.json'), JSON.stringify({ masterDb: 6, effects: [{ file: 'beep.wav', hit: 1 }, { file: 'beep.wav', hit: 2, gain: -12 }, { file: 'beep.wav', hit: 3.7 }] }));
+  const frame = execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'color=c=gray:s=64x64:d=0.1', '-frames:v', '1', '-c:v', 'png', '-f', 'image2pipe', 'pipe:1']);
+  const rendered = join(film, 'rendered.mp4'), remixed = join(film, 'remixed.mp4');
+  const enc = startEncoder({ out: rendered, fps, draft: true, audioLength: seconds, sfx: loadEffects(film) });
+  for (let i = 0; i < fps * seconds; i++) await enc.write(frame);
+  await enc.finish();
+  const r = preview([film, '--video', rendered, '--out', remixed]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /effects only/); assert.doesNotMatch(r.stdout, /-120\.7/); // the hit 0.3 s before the end is measured too
+  for (const at of [1.1, 2.1, 3.8]) assert.ok(Math.abs(peakAt(rendered, at) - peakAt(remixed, at)) < 0.6, `same level at ${at} s`);
+  assert.ok(Math.abs(peakAt(rendered, 1.1) - peakAt(rendered, 2.1) - 12) < 1, 'the 12 dB between the two hits is kept');
+});
+
+test('sfx-preview never writes over the rendered film, and never drops a voice or music without being told to', () => {
+  const film = join(dir, 'safe');
+  mkdirSync(join(film, 'sound'), { recursive: true }); mkdirSync(join(film, 'voice'));
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=gray:s=64x64:r=10:d=2', '-f', 'lavfi', '-i', 'sine=frequency=1000:duration=2:sample_rate=48000', '-pix_fmt', 'yuv420p', join(film, 'film.mp4'), '-map', '1', join(film, 'sound/tone.wav')]);
+  writeFileSync(join(film, 'sound/effects.json'), JSON.stringify({ effects: [{ file: 'tone.wav', hit: 0 }] }));
+  symlinkSync(join(film, 'film.mp4'), join(film, 'link.mp4'));
+  const before = readFileSync(join(film, 'film.mp4')), video = join(film, 'film.mp4');
+  for (const out of ['film.mp4', './film.mp4', '../safe/film.mp4', 'link.mp4']) {
+    const r = preview([film, '--video', video, '--out', out], film);
+    assert.equal(r.status, 1, out); assert.match(r.stderr, /write over the rendered film/);
+  }
+  assert.ok(readFileSync(video).equals(before), 'the film is untouched');
+  assert.match(preview([film, '--video', video, '--out', 'x.mp4', '--from', '5'], film).stderr, /nothing to mix/); // used to hang
+  assert.match(preview([film, '--video', 'gone.mp4', '--out', 'x.mp4'], film).stderr, /no video at/);
+  writeFileSync(join(film, 'music-licence.txt'), 'track: x');
+  assert.match(preview([film, '--video', video, '--out', 'x.mp4'], film).stderr, /has music/);
+  writeFileSync(join(film, 'voice/voice.mp3'), 'x');
+  const r = preview([film, '--video', video, '--out', 'x.mp4'], film);
+  assert.equal(r.status, 1); assert.match(r.stderr, /has a voice/); assert.ok(!existsSync(join(film, 'x.mp4')));
+  assert.equal(preview([film, '--video', video, '--out', 'x.mp4', '--effects-only'], film).status, 0);
 });

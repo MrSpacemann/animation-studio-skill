@@ -88,10 +88,12 @@ export function effectChain(e) {
  * caving in (Alexandria film, 18 Dec 2026). Instead: one fixed gain (masterDb) and a limiter at -3 dB that catches the
  * tops of the loudest hits. A bus compressor was tried and dropped: slow, it changed nothing; fast, it pulled the roof
  * below a stool scrape. The order comes from each effect's gain. The renderer and scripts/sfx-preview.mjs both use
- * this, so they never drift.
+ * this, so they never drift. `length` and `fade` (s): the closing fade, before the limiter as in a film with music.
  */
-export function effectsBus(sfx) {
-  return [`volume=${sfx?.masterDb ?? 0}dB`, 'alimiter=limit=0.7:level=0:attack=5:release=200'];
+export function effectsBus(sfx, { length, fade = 0 } = {}) {
+  return [`volume=${sfx?.masterDb ?? 0}dB`,
+    ...(length && fade > 0 ? [`afade=t=out:st=${Math.max(0, length - fade).toFixed(3)}:d=${fade}`] : []),
+    'alimiter=limit=0.7:level=0:attack=5:release=200'];
 }
 
 /** The music's dips before each impact, as volume filters (empty when there are none). */

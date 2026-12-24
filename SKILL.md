@@ -97,6 +97,7 @@ open-licence fonts in `lib/fonts/`.
 | Automatic checks | `node scripts/check.mjs <film> [--format 1x1]` (caption over drawing, caption in the app's covered zones on 9:16, palette, off-palette colours, empty frames, phone-size separation, frozen picture, black frames) |
 | Critic's folder | `node scripts/critic-pack.mjs <film> --refs <study pack ids> [--format 16x9,1x1] [--stills t,t]` then send `critic/prompt.md` to a fresh Opus subagent |
 | Music | `node scripts/music.mjs fit <film> --track a.mp3` · `node scripts/music.mjs previews <film> --tracks a.mp3,b.mp3,c.mp3` |
+| New effects on a rendered film | `node scripts/sfx-preview.mjs <film> --video <film.mp4> --out <new.mp4> [--from 20 --to 37]` (effects-only films; no new picture render; prints how loud each hit is) |
 | Voice with word timings | `node scripts/voice.mjs <film> --voice-id <id>` (Fish Audio S3 Pro; `--service elevenlabs`, or `--align <recording> --local` to time a recording free on the Mac: once `bash scripts/setup-local-timings.sh`) |
 | Measure against references | `node scripts/compare.mjs <film.mp4> --refs <pack or id>,<pack or id>` (same format and brightness as the film) |
 | A sheet of images | `node scripts/sheet.mjs <folder> --out <sheet.jpg> --width 360` (`--safe` tints what the app covers on 9:16) |
@@ -128,7 +129,7 @@ renderer error: `references/render.md`.
 | "The caption can sit over it; it's readable" | `check.mjs` fails it. Move one of them, in every format. |
 | "It looks fine to me; skip the critic" | The maker cannot see its own defaults. Run it. |
 | "The owner will tell me what's wrong" | Do the self-review before sending; the owner's time is the most expensive check. |
-| "I'll ask the owner for the files" | Look for a route you can reach yourself first (for sound: CC0 collections on GitHub). Ask last. |
+| "I'll ask the owner to download the sounds" | Look for a route you can reach yourself first (CC0 collections on GitHub). Ask last. A reference film you can't open is different: ask for the file, never guess what is in it. |
 | "Most of the frame is ground, but the subject is clear" | The references fill the frame. `check.mjs` warns at 80 %. |
 | "These two beats look alike, but the words differ" | One sentence, one picture: if thumbnails can't tell them apart, change one. |
 | `look.md` says "modern", "sleek", "cinematic", "clean" | Adjectives are where defaults hide. Write numbers. |
