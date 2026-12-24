@@ -8,7 +8,7 @@ Run it through  node scripts/ears.mjs <command>  (bash scripts/setup-ears.sh onc
                                          stretch by stretch: level, what a phone speaker loses, what it sounds like
   why   <film> --from 3 --to 7 "Steam" ["Train"]
                                          which effect makes that stretch sound like steam: leaves one out at a time
-  hits  <film> [--mix mix.wav]           does each effect's attack fall on its "hit" time? (--mix: in the finished mix)
+  hits  <film> [--mix mix.wav]           does each effect's attack, and its loudest moment, fall on its "hit" time? (--mix: attack in the finished mix)
                                          It never sees the picture: whether "hit" is the contact frame, check in the frames
   index <folder> [--out sounds.npz]      score a folder of recordings once, so it can be searched by sound
   find  "Fire+Crackle-Rain" [--n 8] [--min 1] [--index sounds.npz]
@@ -246,7 +246,7 @@ def cmd_film(o, films):
 def cmd_mix(o, files):
     x = load(files[0])
     end = len(x) / SR
-    cuts = [0.] + [c for c in (number(c, 'cuts') for c in o['cuts'].split(',')) if 0 < c < end] if o.get('cuts') else list(np.arange(0, end, max(.1, number(o.get('step', 2), 'step'))))
+    cuts = [0.] + sorted({c for c in (number(c, 'cuts') for c in o['cuts'].split(',')) if 0 < c < end}) if o.get('cuts') else list(np.arange(0, end, max(.1, number(o.get('step', 2), 'step'))))
     p = phone(x)
     for a, b in zip(cuts, cuts[1:] + [end]):
         s, q = x[int(a * SR):int(b * SR)], p[int(a * SR):int(b * SR)]
@@ -283,22 +283,40 @@ def onset(x, at, reach=.25):
     return (i0 + (k + step + 2) * h) / SR, float(rise[k])
 
 
+def loudest(y, at):
+    """Where the loudest 10 ms of an effect is, and how much louder than its first 60 ms from `at`: (second, dB)."""
+    h = SR // 200
+    e = np.array([rms_db(y[i:i + 2 * h]) for i in range(0, max(1, len(y) - 2 * h), h)])
+    i = min(len(e) - 1, max(0, int(at * SR) // h))
+    k = int(e.argmax())
+    return k * h / SR, float(e[k] - e[max(0, i - 2):i + 12].max())
+
+
 def cmd_hits(o, films):
+    """A recording can jump up twice: its background noise starts, and later comes the hit itself. The jump nearest to
+    the "hit" time may be the wrong one, so the effect's loudest moment is always looked at too."""
     fx = effects(films[0])
     x = load(o['mix']) if o.get('mix') else None
     print('the "hit" time in effects.json (not the picture: check the frame itself too), and how far from it ' + ('the finished mix' if o.get('mix') else 'the effect alone') + ' jumps up (- early, + late)')
+    pad = np.zeros(SR)  # alone, the effect starts one second in
     for e, start, y in sorted(fx, key=lambda q: float(q[0]['hit'])):
-        at = float(e['hit'])
-        r = onset(x, at) if x is not None else onset(np.r_[np.zeros(SR), y], at - start + 1)
-        t = at if x is not None else at - start + 1  # alone, the effect starts one second in
-        far = onset(np.r_[np.zeros(3 * SR), y], t + 2, reach=3) if x is None and (not r or r[1] < 6) else None
-        if far and far[1] >= 25:  # a hit placed far off must not pass for a bed
-            print(f"{at:7.2f} s  {e['file'][:32]:32s} {1000 * (far[0] - t - 2):+5.0f} ms, rises {far[1]:.0f} dB  LOOK: no attack near its time, this is its sharpest one (fine for a bed)")
-        elif not r or r[1] < 6:
-            print(f"{at:7.2f} s  {e['file'][:32]:32s} no clear attack within 0.25 s (a bed or a swell{', or under something louder, or placed far off: run hits without --mix' if x is not None else ''})")
+        at, y = float(e['hit']), np.r_[pad, y]
+        own = at - start + 1  # the hit, inside y
+        r = onset(x, at) if x is not None else onset(y, own)
+        notes, look = [], False
+        if r and r[1] >= 6:
+            off = 1000 * (r[0] - (at if x is not None else own))
+            notes.append(f'{off:+5.0f} ms, rises {r[1]:.0f} dB')
+            look = abs(off) > 80
+            near = own + off / 1000
         else:
-            off = 1000 * (r[0] - t)
-            print(f"{at:7.2f} s  {e['file'][:32]:32s} {off:+5.0f} ms, rises {r[1]:.0f} dB{'  LOOK' if abs(off) > 80 else ''}")
+            notes.append('no clear attack within 0.25 s (a bed or a swell' + (', or under something louder)' if x is not None else ')'))
+            near = own
+        when, louder = loudest(y, near)
+        if abs(when - own) > .08 and louder >= 6:
+            notes.append(f'but its loudest moment is at {1000 * (when - own):+.0f} ms, {louder:.0f} dB louder: is that the hit? (fine for a bed)')
+            look = True
+        print(f"{at:7.2f} s  {e['file'][:32]:32s} {', '.join(notes)}{'  LOOK' if look else ''}")
 
 
 def _one(p):
@@ -317,6 +335,7 @@ def cmd_index(o, folders):
     if not rows:
         raise SystemExit(f'no recordings under {folders[0]}')
     out = o.get('out', os.path.join(HOME_DIR, 'sounds.npz'))
+    out += '' if out.endswith('.npz') else '.npz'
     np.savez(out, path=np.array([r[0] for r in rows]), seconds=np.array([r[1] for r in rows]), scores=np.stack([r[2] for r in rows]))
     print(f'{len(rows)} of {len(files)} recordings scored: {out}')
 
@@ -353,6 +372,10 @@ def main(argv):
             rest.append(argv[i])
             i += 1
     run = globals().get('cmd_' + argv[0])
+    known = {'mix': ('cuts', 'step'), 'why': ('from', 'to'), 'hits': ('mix',), 'index': ('out',), 'find': ('n', 'min', 'index')}.get(argv[0], ())
+    wrong = [k for k in opts if k not in known]
+    if run and wrong:
+        raise SystemExit(f'{argv[0]} has no --{wrong[0]}' + (f' (it has {", ".join("--" + k for k in known)})' if known else ''))
     if not run or (not rest and argv[0] != 'names') or (argv[0] == 'why' and not ('from' in opts and 'to' in opts)):
         raise SystemExit(__doc__)
     run(opts, rest)

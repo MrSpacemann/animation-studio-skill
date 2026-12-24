@@ -25,7 +25,9 @@ Measured on 77 recordings whose subject is known (21 on 23 Dec 2026, 56 fresh on
 - **Better ground** (long, steady, one source): running water and taps, thunder, steam, sirens, typing, glass clinks,
   bowed strings, big animals. **Weak:** footsteps, paper, coins, doors, clocks, creaks, bells, wind, rain and fire loops,
   anything under half a second (2 of 9 right), layered hits. "Silence" only means the recording has a gap in it.
-- The numbers it measures (level, phone loss, attack times) are plain arithmetic and can be trusted.
+- Level and phone loss are plain arithmetic and can be trusted. Attack times are measured too, but a recording can jump up
+  twice (its background noise, then the hit), so `hits` also names the loudest moment and marks it when it lies elsewhere:
+  that is what a forgotten `lead` looks like. Beds get that mark too; ignore it there.
 - The numpy version here gives the same answers as Google's own code (checked twice; largest difference 0.00002).
 
 ## The pass, in order
@@ -36,7 +38,7 @@ Measured on 77 recordings whose subject is known (21 on 23 Dec 2026, 56 fresh on
 | 2. Each effect alone | `film <film>` | add `"is": "a fire crackling"` to an entry in `effects.json` (the renderer ignores it) and it says ok or LOOK (what each is worth: above) |
 | 3. The mix, shot by shot | `mix <film.mp4> --cuts 3.6,7.8,12.4` | the scene's own sounds should lead; a shot far quieter than its neighbours; `LOSES ITS WEIGHT` on a phone |
 | 4. A wrong name in the mix | `why <film> --from 3.6 --to 7.8 "Steam"` | it leaves out one effect at a time: the one whose absence drops the name is the cause |
-| 5. Hits on their times | `hits <film>` (alone), `hits <film> --mix mix.wav` (as heard) | It compares the sound with the `hit` you wrote and never sees the picture: put `hit` on the first frame of contact by looking at the frames (`references/music.md`). Over 80 ms off is marked; a swell that leads its picture on purpose may stay, and `NOTES.md` says so |
+| 5. Hits on their times | `hits <film>` (alone), `hits <film> --mix mix.wav` (as heard) | It compares the sound with the `hit` you wrote and never sees the picture: put `hit` on the first frame of contact by looking at the frames (`references/music.md`). Over 80 ms off is marked, and so is a loudest moment far from `hit`; a swell that leads its picture on purpose may stay, and `NOTES.md` says so |
 
 Then the owner listens to a short preview (the listen stop): the pass finds some of the wrong sounds, the owner finds the rest and the bad ones.
 A film whose sound is built by its own script (no `effects.json`) can still use `name`, `mix`, `index` and `find`.

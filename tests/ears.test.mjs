@@ -69,15 +69,19 @@ test('bad input is named, not a crash', { skip }, () => {
   writeFileSync(join(bad, 'sound/effects.json'), JSON.stringify({ effects: [{ file: 'burst.wav' }] }));
   assert.match(ears(['hits', bad]).stderr, /effect 1: "hit" is missing/);
   assert.match(ears(['mix', join(tmp, 'hum.wav'), '--cuts', '1,x']).stderr, /--cuts must be numbers/);
+  assert.match(ears(['mix', join(tmp, 'hum.wav'), '--cut', '1']).stderr, /mix has no --cut/);
 });
 
-test('hits does not pass off a hit that is far from its time as a bed', { skip }, () => {
+test('hits marks a forgotten lead, also when background noise starts right on the hit time', { skip }, () => {
   const far = join(tmp, 'far'); mkdirSync(join(far, 'sound'), { recursive: true });
   make('far/sound/late.wav', "aevalsrc='if(gt(t,0.7),0.8*exp(-12*(t-0.7))*(random(0)*2-1),0)'", 1.2);
-  make('far/sound/swell.wav', "aevalsrc='0.4*t/3*(random(0)*2-1)'", 3);
-  writeFileSync(join(far, 'sound/effects.json'), JSON.stringify({ effects: [{ file: 'late.wav', hit: 4 }, { file: 'swell.wav', hit: 9, lead: 2 }] }));
-  const out = ears(['hits', far]).stdout;
-  assert.match(out, /late\.wav.*\+(69|70|71)\d ms.*LOOK/); assert.match(out, /swell\.wav.*no clear attack/);
+  make('far/sound/noisy.wav', "aevalsrc='(random(1)*2-1)*0.01+if(gt(t,0.4),0.8*exp(-12*(t-0.4))*(random(0)*2-1),0)'", 1.2);
+  make('far/sound/steady.wav', "aevalsrc='0.1*(random(0)*2-1)'", 3);
+  writeFileSync(join(far, 'sound/effects.json'), JSON.stringify({ effects: [{ file: 'late.wav', hit: 4 }, { file: 'noisy.wav', hit: 6 },
+    { file: 'noisy.wav', hit: 7, lead: 0.4 }, { file: 'steady.wav', hit: 9 }] }));
+  const [late, noisy, right, steady] = ears(['hits', far]).stdout.split('\n').filter((l) => l.includes('.wav'));
+  assert.match(late, /loudest moment is at \+(69|70|71)\d ms.*LOOK/); assert.match(noisy, /loudest moment is at \+(39|40|41)\d ms.*LOOK/);
+  assert.doesNotMatch(right, /LOOK/); assert.doesNotMatch(steady, /LOOK/);
 });
 
 test('film: words like "small" or "sound" never earn an ok, and .opus recordings are indexed', { skip }, () => {
