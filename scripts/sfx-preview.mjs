@@ -74,7 +74,7 @@ console.log(`mix: ${pick(/I:\s+(-?[\d.]+) LUFS/)} LUFS, true peak ${Number.isFin
   for (let k = 0; k <= Math.floor(length); k++) {
     if ((sec.get(k) ?? -Infinity) < -30) run = run ?? k; else { if (run !== null && k - run >= 5) quiet.push([run, k]); run = null; }
   }
-  if (run !== null && Math.floor(length) + 1 - run >= 5) quiet.push([run, Number(length.toFixed(1))]);
+  if (run !== null && Math.floor(length) + 1 - run >= 5) quiet.push([run, Math.floor(length * 10) / 10]);
   console.log(quiet.length ? `quiet stretches (under -30 LUFS for 5 s or more): ${quiet.map(([a, b]) => `${a + from}-${b + from} s`).join(', ')}` : 'no quiet stretch of 5 s or more');
 }
 // Each effect as heard in the finished mix (limiter included), from its start to 0.6 s after its hit, so
