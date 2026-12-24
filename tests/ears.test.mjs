@@ -84,6 +84,8 @@ test('hits marks a forgotten lead, also when background noise starts right on th
   assert.doesNotMatch(right, /LOOK/); assert.doesNotMatch(steady, /LOOK/);
   make('quiet.wav', 'anoisesrc=amplitude=0.0001', 8); // a mix the effects are missing from, and that ends before the last one
   const inMix = ears(['hits', far, '--mix', join(tmp, 'quiet.wav')]).stdout.split('\n').filter((l) => l.includes('.wav'));
+  writeFileSync(join(far, 'sound/effects.json'), JSON.stringify({ effects: [{ file: 'steady.wav', hit: 4, lead: 3.1 }] }));
+  assert.match(ears(['hits', far]).stdout, /over before its hit.*LOOK/);
   // another effect's attack right on the hit time must not cover for one that is late by itself
   writeFileSync(join(far, 'sound/effects.json'), JSON.stringify({ effects: [{ file: 'late.wav', hit: 2, in: 0.5 }] }));
   make('click.wav', "aevalsrc='if(gt(t,2),0.8*exp(-12*(t-2))*(random(0)*2-1),0)'", 4);

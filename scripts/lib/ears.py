@@ -322,6 +322,9 @@ def cmd_hits(o, films):
                 look = True
             else:
                 notes.append('no clear attack within 0.25 s (a bed or a swell)')
+        if own * SR >= len(y):
+            notes.append('but the effect is over before its hit: is "lead" too long?')
+            look = True
         when, louder = loudest(y, alone[0] if alone and alone[1] >= 6 else own)  # always the effect alone: in a mix, neighbours are louder
         if abs(when - own) > .08 and louder >= 6:
             notes.append(f'but its loudest moment is at {1000 * (when - own):+.0f} ms, {louder:.0f} dB louder: is that the hit? (fine for a bed)')
