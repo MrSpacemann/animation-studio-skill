@@ -58,11 +58,41 @@ What fits (opinion, from music vendors and editors):
 
 | What | Value | Check |
 |---|---|---|
-| Integrated loudness | about −14 LUFS; −16 to −12 LUFS accepted (effects-only films: set by the hits, see below) | `render.mjs` normalises to it, except effects-only films |
-| True peak | at or below −2 dBTP (X re-encodes some views down to 32–64 kbps) | `render.mjs` normalises to it; effects-only films: `sfx-preview.mjs` prints it and says when it is over |
+| Integrated loudness | about −14 LUFS; −16 to −12 LUFS accepted (effects-only films: set by the hits, see below) | `render.mjs` brings the mix there with one fixed gain (except effects-only films); its sound check fails a final more than 2 LU off |
+| True peak | at or below −2 dBTP (X re-encodes some views down to 32–64 kbps) | `render.mjs` limits to it and its sound check fails a final over it; effects-only films: `sfx-preview.mjs` prints it and says when it is over |
 | Audio | AAC-LC, 48 kHz, 320 kbps (stereo when the music is) (X requires at least 128 kbps) | none |
 
-`render.mjs --audio` normalises to these (`scripts/lib/ffmpeg.mjs`); measure with ffmpeg's `ebur128=peak=true`. No platform publishes an upload loudness target; −14 LUFS is a convention, and whether X or LinkedIn normalise loudness is not confirmed.
+`render.mjs --audio` mixes to these (`scripts/lib/mix.mjs`, "The mix" below); measure with ffmpeg's `ebur128=peak=true`. No platform publishes an upload loudness target; −14 LUFS is a convention, and whether X or LinkedIn normalise loudness is not confirmed.
+
+## The mix, and the check that can fail a film
+
+`render.mjs` makes the whole sound track before it draws the first frame, from what it measures in the files, so it does not
+matter how loud a track or a voice take was delivered:
+
+- **The volume never rides.** One fixed gain and a limiter take the film to −14 LUFS. One-pass `loudnorm`, used until
+  28 Dec 2026, lifted the quiet parts: a planned 12 dB build came out as 2 dB. Now it keeps about 10, so a stripped-back bar before the reveal
+  works as planned.
+- **Under a voice** the music sits 7 dB below it in the pauses and steps back while somebody speaks, most in the range that
+  carries words (300 Hz to 4 kHz), as far as each stretch of speech needs. Pauses under 1.2 s don't bring it back.
+- **Effects** keep the gains in `effects.json`. With a voice, that gain is against a voice at −17 LUFS, before the master gain.
+- Films with effects only are not touched by this (`effectsBus`, below).
+
+After every video with a sound track `scripts/check-sound.mjs` runs by itself. A whole final that fails it ends with an
+error (the video is kept); drafts and part renders only print it. Run it again with
+`node scripts/check-sound.mjs <film.mp4>`; it reads `<film>.sound.json`, which `render.mjs` writes beside the video.
+
+| FAIL | What to do |
+|---|---|
+| no sound; the video's sound is not the one its files make | render again |
+| more than 2 LU from −14 | a track with short loud hits holds itself down: take a steadier one |
+| true peak over −2 dBTP | the loudest effect or the track is too sharp |
+| voice less than 10 dB over the music in the words' range, on any line | a calmer track, or a voice take with more body |
+| an effect that is silent, or over before its hit | `in`, `out`, `lead` in `effects.json` |
+| 1 s or more of nothing while there is music | a longer track, or plan it: `"silences": [[12, 13.5]]` in `sound/effects.json` |
+| left and right cancel on one speaker | another file: a widened track |
+
+It warns about an effect more than 80 ms off its hit and one louder than the words it falls on. It measures; it can't say
+that anything sounds good, so the owner's listen stop stays. The numbers behind this: `research/2026-12-28-sound-mix.md`.
 
 ## The licence record: `music-licence.txt`
 

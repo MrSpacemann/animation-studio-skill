@@ -93,7 +93,8 @@ tilt or whip) still strobes at 8 in the skill's test: ease it with `sineInOut` a
 about 20 minutes).
 
 **Music:** `--audio track.mp3 [--audio-from 12.5] [--fade 0.5] [--loudness -14]` starts the track 12.5 s in, fades
-the last 0.5 s, normalises to −14 LUFS with true peak at most −2 dBTP (the owner's rule), and cuts it to the film.
+the last 0.5 s, brings the mix to −14 LUFS with true peak at most −2 dBTP (the owner's rule), and cuts it to the film. Then the sound check runs
+(`references/music.md`, "The mix").
 Sources and the licence record: `references/music.md`. Beat grid: frames per beat = fps × 60 / BPM; land
 visual hits 2–4 frames before the beat.
 

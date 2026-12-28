@@ -2,7 +2,8 @@
 // checks, and contact sheets. Everything goes through execFile/spawn with argument arrays (no shell).
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
-import { dipChain, effectChain, effectsBus } from './effects.mjs';
+import { effectChain, effectsBus } from './effects.mjs';
+import { buildMix } from './mix.mjs';
 
 const run = promisify(execFile);
 
@@ -43,17 +44,20 @@ export async function pixelAt(file, x, y, frame = 0) {
 /**
  * Starts ffmpeg reading PNG or JPEG frames from stdin.
  *   inFps: frames per second arriving (fps × blur sub-frames); blur: sub-frames averaged into one output frame
- *   draft: faster encode, lower quality; audio: optional file muxed in (cut to the video's length)
- * Returns { write(buffer) → Promise, finish() → Promise, abort() }.
+ *   draft: faster encode, lower quality; audio (music) and voice: optional files, mixed first (lib/mix.mjs) and muxed in,
+ *   cut to the video's length (audioLength, s: needed for both)
+ * Returns { write(buffer) → Promise, finish() → Promise, abort(), sound }: sound is the mix's numbers, null without one.
  */
-export function startEncoder({ out, fps, blur = 1, draft = false, audio, imageCodec = 'png', audioFrom = 0, audioFade = 0.5, audioLength, loudness = -14, voice, voiceOffset = 0, musicUnderVoiceDb = -14, sfx = null }) {
+export function startEncoder({ out, fps, blur = 1, draft = false, audio, imageCodec = 'png', audioFrom = 0, audioFade = 0.5, audioLength, loudness = -14, voice, voiceOffset = 0, sfx = null }) {
   const args = ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', imageCodec, '-framerate', String(fps * blur), '-i', 'pipe:0'];
-  // Music starts audioFrom s into the track; the voice starts where the rendered part starts (voiceOffset).
-  let musicIn = -1, voiceIn = -1, n = 1;
-  if (audio) { args.push('-ss', String(audioFrom), '-i', audio); musicIn = n++; }
-  if (voice) { args.push('-ss', String(voiceOffset), '-i', voice); voiceIn = n++; }
-  // Sound effects (scripts/lib/effects.mjs): each its own input, trimmed, delayed to its hit and mixed in.
-  const effects = (sfx?.effects ?? []).map((e) => { args.push('-i', e.file); return { ...e, input: n++ }; });
+  // Music or a voice: the whole sound track is made first, as one file at the owner's loudness (lib/mix.mjs), so a bad
+  // audio file stops the render before the picture is drawn. Music starts audioFrom s into the track; the voice starts
+  // where the rendered part starts (voiceOffset).
+  const mix = audio || voice ? buildMix({ audio, audioFrom, voice, voiceOffset, sfx, length: audioLength, fade: audioFade, loudness }) : null;
+  // Effects only (scripts/lib/effects.mjs): each its own input, trimmed, delayed to its hit and mixed in.
+  let n = 1;
+  if (mix) args.push('-i', mix.file);
+  const effects = mix ? [] : (sfx?.effects ?? []).map((e) => { args.push('-i', e.file); return { ...e, input: n++ }; });
   const v = [];
   if (blur > 1) {
     // Average each group of `blur` sub-frames: tmix keeps a running window; keep the frame that closes each group,
@@ -62,45 +66,21 @@ export function startEncoder({ out, fps, blur = 1, draft = false, audio, imageCo
   }
   v.push('format=yuv420p');
   const graph = [`[0:v]${v.join(',')}[v]`];
-  const hasAudio = musicIn > 0 || voiceIn > 0 || effects.length > 0;
-  if (hasAudio) {
-    // Voice over music: the music sits musicUnderVoiceDb below while there is a voice; then the mix is normalised to
-    // the owner's loudness rule (-14 LUFS integrated, true peak at most -2 dBTP; references/music.md)
-    // and fades out over the last audioFade s.
+  const hasAudio = mix !== null || effects.length > 0;
+  if (mix) graph.push('[1:a]anull[a]');
+  else if (hasAudio) {
     // padded streams never end by themselves; -shortest stops them on newer ffmpeg, but ffmpeg 6.1 never finishes
     // (12 Dec 2026, Ubuntu 6.1.1), so the mix is cut at the film's length when that is known
     // (rounded UP to the millisecond: 3046 frames at 30 fps end at 101.5333 s, and a cut at "101.533" ended the mix
     // 0.3 ms before the last frame, which -shortest then dropped: "came out short: 3045 of 3046", 14 Dec 2026)
     const cut = audioLength ? [`atrim=end=${(Math.ceil(audioLength * 1000 - 1e-6) / 1000).toFixed(3)}`] : [];
-    let tail;
-    if (musicIn < 0 && voiceIn < 0) {
-      // Effects only (no music, no voice): no loudnorm; effectsBus (lib/effects.mjs) keeps the gains as written in
-      // effects.json, with one fixed master gain and a limiter at -3 dB.
-      tail = [...cut, ...effectsBus(sfx, { length: audioLength, fade: audioFade }), 'aresample=48000'];
-    } else {
-      tail = [...cut, `loudnorm=I=${loudness}:TP=-2:LRA=11`];
-      if (audioLength && audioFade > 0) tail.push(`afade=t=out:st=${Math.max(0, audioLength - audioFade).toFixed(3)}:d=${audioFade}`);
-      // loudnorm's TP is a target, not a guarantee: real music came out at -1.0 dBTP (2 Dec 2026). The limiter holds the
-      // peak exactly, but the AAC encoder then adds 1.3-1.5 dB between samples (measured on a Mixkit track: -3.1 before,
-      // -1.6 after at a 0.7 ceiling), so the ceiling is 0.6 (-4.4 dB): -3.1 dBTP after AAC, loudness still -14.2 LUFS.
-      // level=0: no auto gain back up afterwards.
-      tail.push('alimiter=limit=0.6:level=0:attack=1:release=50', 'aresample=48000');
-    }
-    // every stream padded: a track shorter than the film must not end the mix (and with it, through -shortest, the video)
-    const streams = [];
-    if (musicIn > 0) {
-      // the music dips just before each impact (effects.json "impacts"), so the hit lands in a small gap
-      const dips = sfx?.dips?.length ? `,${dipChain(sfx.dips, sfx.dipDb)}` : '';
-      graph.push(`[${musicIn}:a]apad${voiceIn > 0 ? `,volume=${musicUnderVoiceDb}dB` : ''}${dips}[m]`);
-      streams.push('[m]');
-    }
-    if (voiceIn > 0) { graph.push(`[${voiceIn}:a]apad[vo]`); streams.push('[vo]'); }
-    // effects only: a silent track first, because ffmpeg 6.1 never ends when the first effect was already over at --from
-    if (!streams.length) { graph.push('anullsrc=r=48000:cl=stereo[base]'); streams.push('[base]'); }
-    effects.forEach((e, i) => { graph.push(`[${e.input}:a]${effectChain(e)}[fx${i}]`); streams.push(`[fx${i}]`); });
-    graph.push(streams.length > 1
-      ? `${streams.join('')}amix=inputs=${streams.length}:duration=first:normalize=0,${tail.join(',')}[a]`
-      : `${streams[0]}${tail.join(',')}[a]`);
+    // no loudness normalising: effectsBus (lib/effects.mjs) keeps the gains as written in effects.json, with one fixed
+    // master gain and a limiter at -3 dB.
+    const tail = [...cut, ...effectsBus(sfx, { length: audioLength, fade: audioFade }), 'aresample=48000'];
+    // a silent track first, because ffmpeg 6.1 never ends when the first effect was already over at --from
+    graph.push('anullsrc=r=48000:cl=stereo[base]');
+    effects.forEach((e, i) => graph.push(`[${e.input}:a]${effectChain(e)}[fx${i}]`));
+    graph.push(`[base]${effects.map((_, i) => `[fx${i}]`).join('')}amix=inputs=${effects.length + 1}:duration=first:normalize=0,${tail.join(',')}[a]`);
   }
   args.push('-filter_complex', graph.join(';'), '-map', '[v]');
   if (hasAudio) args.push('-map', '[a]', '-c:a', 'aac', '-b:a', '320k', '-ar', '48000');
@@ -113,6 +93,8 @@ export function startEncoder({ out, fps, blur = 1, draft = false, audio, imageCo
   let err = '';
   let exited = null;
   p.stderr.on('data', (c) => { err += c; });
+  p.on('close', () => mix?.cleanup());
+  p.on('error', () => mix?.cleanup());
   p.stdin.on('error', () => {}); // EPIPE when ffmpeg dies mid-write: the write callback rejects with ffmpeg's own message
   const done = new Promise((resolveP, reject) => {
     p.on('error', (e) => reject(new Error(`ffmpeg could not start: ${e.message}`)));
@@ -124,6 +106,7 @@ export function startEncoder({ out, fps, blur = 1, draft = false, audio, imageCo
   });
   done.catch(() => {}); // surfaced by finish() or the next write
   return {
+    sound: mix?.report ?? null,
     write(buf) {
       if (exited !== null) return done;
       return new Promise((resolveP, reject) => {

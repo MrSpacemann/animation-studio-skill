@@ -377,3 +377,20 @@ test('every frame survives when the film ends between two milliseconds (3046 fra
     assert.equal((await probe(out)).frames, count, `${count} frames at ${fps} fps`);
   }
 });
+
+test('a film with music gets its sound checked: a whole final that fails ends with an error and keeps the video, a draft only says so', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const good = join(tmp, 'steady.wav'), flipped = join(tmp, 'flipped.wav');
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=3', good]);
+  // left and right cancel each other on a phone with one speaker
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', "aevalsrc='0.3*sin(2*PI*440*t)|-0.3*sin(2*PI*440*t)':c=stereo:d=3", flipped]);
+  const out = join(tmp, 'checked.mp4');
+  const ok = await render([fx('square'), '--out', out, '--audio', good]);
+  assert.equal(ok.code, 0, ok.out); assert.match(ok.out, /sound check: passed/); assert.ok(existsSync(join(tmp, 'checked.sound.json')));
+  const bad = await render([fx('square'), '--out', out, '--audio', flipped]);
+  assert.equal(bad.code, 1); assert.match(bad.out, /FAIL {2}one speaker/); assert.match(bad.out, /its sound check failed/); assert.ok(existsSync(out));
+  const draft = await render([fx('square'), '--draft', '--out', out, '--audio', flipped]);
+  assert.equal(draft.code, 0, draft.out); assert.match(draft.out, /sound check: FAILED/);
+  const silent = await render([fx('square'), '--draft', '--out', out]);
+  assert.equal(silent.code, 0, silent.out); assert.ok(!existsSync(join(tmp, 'checked.sound.json')), 'no recipe left from the render before');
+});

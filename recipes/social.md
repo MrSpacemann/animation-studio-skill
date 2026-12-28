@@ -120,6 +120,6 @@ Score the voice script pass or fail before the storyboard, and rewrite until eve
 
 ## Sound
 
-Voice over a music bed 14 dB under it (`render.mjs` mixes and normalises to −14 LUFS). Effects only on contacts and
+Voice over a music bed that steps back under the words (`render.mjs` mixes to −14 LUFS and checks it). Effects only on contacts and
 impacts, each landing on its contact frame (`references/music.md`, "Placing effects"). Music human-made and free
 (`references/music.md`); `scripts/music.mjs previews` for the owner to choose by ear.

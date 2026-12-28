@@ -4,6 +4,7 @@
 //   {
 //     "impacts": [18.3],          // film seconds where the music dips just before a hit (optional)
 //     "dipDb": -6, "dipLead": 0.14, // how far and how long before each impact the music dips (optional)
+//     "silences": [[12, 13.5]],  // stretches that are silent on purpose, for scripts/check-sound.mjs (optional)
 //     "masterDb": 0,              // effects-only films: one fixed gain on the whole mix, no loudness normalising (optional)
 //     "effects": [
 //       { "file": "boom.wav", "hit": 18.3, "lead": 0.33, "gain": -2.5, "in": 0, "out": 3.2, "fadeIn": 0.01, "fadeOut": 0.6 }
@@ -27,7 +28,7 @@ const num = (v, name, where, { min = -Infinity, fallback } = {}) => {
 /**
  * Parses and checks effects.json. `offset` is where the rendered part starts in film seconds (a --from render), so
  * the times come out relative to the rendered video. Returns { effects: [{ file, start, in, out, gain, fadeIn, fadeOut }],
- * dips: [[from, to]], dipDb } or null when the film has no effects.json.
+ * dips: [[from, to]], dipDb, masterDb, silences: [[from, to]] } or null when the film has no effects.json.
  */
 export function loadEffects(filmRoot, offset = 0) {
   const dir = join(filmRoot, 'sound');
@@ -68,7 +69,10 @@ export function parseEffects(j, dir, offset = 0, where = 'effects.json') {
   const dips = impacts.map((t, i) => num(t, `impacts[${i}]`, where, { min: 0 }) - offset)
     .filter((t) => t > 0).map((t) => [Math.max(0, t - dipLead), t]);
   const masterDb = num(j.masterDb, 'masterDb', where, { fallback: 0 });
-  return { effects, dips, dipDb, masterDb };
+  const quiet = j.silences ?? [];
+  if (!Array.isArray(quiet) || quiet.some((q) => !Array.isArray(q) || q.length !== 2)) throw new Error(`${where}: "silences" must be a list of [from, to] in film seconds`);
+  const silences = quiet.map((q, i) => q.map((t) => num(t, `silences[${i}]`, where, { min: 0 }) - offset));
+  return { effects, dips, dipDb, masterDb, silences };
 }
 
 /** ffmpeg filter chain for one effect, from its input to a stereo 48 kHz stream that starts at the right time. */

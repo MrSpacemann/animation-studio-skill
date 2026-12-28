@@ -70,4 +70,4 @@ cap.showVoice(t, voice, { mode: 'words' });  // the line being spoken, revealed 
   back without timings is kept as `voice/voice.untimed.mp3` (it was paid for); time it with `--align ... --local`.
 - `render.mjs` picks up the voice by itself: the audio `voice/words.json` names (an `--align` take keeps its own file
   name), else `voice/voice.mp3`; `--voice file` overrides. It mixes it over `--audio` music, with the
-  music 14 dB under the voice and the whole mix normalised to −14 LUFS.
+  music stepping back under the words, and the whole mix at −14 LUFS (`references/music.md`, "The mix").

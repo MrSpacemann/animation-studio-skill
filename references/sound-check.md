@@ -1,5 +1,9 @@
 # Checking sound without hearing it
 
+Two checks, two questions. `scripts/check-sound.mjs` runs after every render and FAILS a film on what can be measured
+(loudness, voice over music, missing effects; `references/music.md`, "The mix"). This page is about the other one, which
+guesses what a sound is taken for.
+
 An agent cannot listen. The sound checker (`scripts/ears.mjs`) is a weak stand-in: Google's sound recogniser YAMNet
 says what a sound is taken for, and the same script measures level, what a phone speaker loses and whether each hit falls
 on the time written for it. Use it on films with effects, before the owner's listen. Set up once:

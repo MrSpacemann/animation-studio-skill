@@ -15,6 +15,9 @@
 // Sound effects: <film>/sound/effects.json, when there is one, places each effect on its hit and dips the music before
 // impacts (scripts/lib/effects.mjs, references/music.md "Placing effects"); --no-effects leaves them out.
 // A film with effects only keeps their gains as written ("masterDb" sets the level); it is not brought to --loudness.
+// Music and voice are mixed before the first frame is drawn (scripts/lib/mix.mjs). After every video with a sound track
+// the sound check runs (scripts/check-sound.mjs; its recipe is <out>.sound.json). A whole final that fails it is kept,
+// and the command ends with an error; drafts and part renders only print the result.
 // Default --out: <film>/out/film.mp4 or draft.mp4; a part render (--from/--to) gets -<from>s-<to>s in its name.
 //
 // State diagram (the source of truth for this file):
@@ -45,13 +48,17 @@
 //     │ page error / ffmpeg error / memory short ─▶ ABORT (kill ffmpeg, delete the partial file; a previous --out stays) ─▶ FAIL
 //     ▼
 //   ENCODE done ─▶ COUNT (fewer frames than rendered? ─▶ ABORT) ─▶ RENAME partial over --out ─▶ SHEET (one frame a second)
-//     ─▶ DONE (path, frames, seconds, time taken)
+//     ─▶ SOUND CHECK (films with a sound track) ─failed, whole final─▶ FAIL (the video stays; the report says what to change)
+//     │ passed, or a draft or part render (printed only)
+//     ▼
+//   DONE (path, frames, seconds, time taken)
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { formatKey } from '../lib/film.js';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { diffBox, openFilm, seekAndShoot } from './lib/frames.mjs';
 import { contactSheet, probe, startEncoder } from './lib/ffmpeg.mjs';
+import { checkSound, recipeFor, soundReport } from './check-sound.mjs';
 import { loadEffects } from './lib/effects.mjs';
 import { acquireRenderLock, assertOutsideGit, assertRoom, freeMemGB } from './lib/guards.mjs';
 
@@ -219,6 +226,8 @@ async function main() {
     encoder = startEncoder({ out: partial, fps, blur: o.blur, draft: o.draft, audio: o.audio, imageCodec: type === 'jpeg' ? 'mjpeg' : 'png',
       audioFrom: o.audioFrom, audioFade: o.fadeS, audioLength: count / fps, loudness: o.loudness, voice: o.voice, voiceOffset: first / fps,
       sfx: o.effects ? loadEffects(o.filmRoot, first / fps) : null });
+    const recipe = o.audio || o.voice || o.effects ? { film: o.filmRoot, from: first / fps, length: count / fps, fade: o.fadeS, loudness: o.loudness,
+      audio: o.audio, audioFrom: o.audioFrom, voice: o.voice, effects: o.effects } : null;
     const shutter = 0.5; // 180°: sub-frames spread over half a frame, like a film camera
     for (let i = 0; i < count; i++) {
       const t0 = (first + i) / fps;
@@ -235,11 +244,19 @@ async function main() {
     if (made.frames < count) throw new Error(`The video came out short: ${made.frames} of ${count} frames (ffmpeg stopped early; check the audio inputs).`);
     renameSync(partial, o.out);
     partial = null;
+    if (recipe) writeFileSync(recipeFor(o.out), `${JSON.stringify(recipe, null, 2)}\n`);
+    else rmSync(recipeFor(o.out), { force: true }); // an older render's recipe would not fit this video
     const p = await probe(o.out);
     const sheet = o.out.replace(/\.mp4$/i, '.sheet.jpg');
     await contactSheet(o.out, sheet, { every: Math.max(0.5, Math.round(p.duration / 24 * 2) / 2), cols: info.width >= info.height ? 4 : 6, cellWidth: info.width >= info.height ? 400 : 200, duration: p.duration });
     const secs = ((Date.now() - started) / 1000).toFixed(1);
     console.log(`${o.out}\n  ${p.width}×${p.height}, ${p.frames} frames at ${fps} fps, ${p.duration.toFixed(2)} s${o.blur > 1 ? `, motion blur ×${o.blur}` : ''}; rendered in ${secs} s\n  contact sheet: ${sheet}`);
+    if (recipe) {
+      const sound = checkSound(o.out, recipe);
+      console.log(soundReport(sound));
+      const whole = first === 0 && to === info.duration;
+      if (!sound.ok && !o.draft && whole) throw new Error(`The video is at ${o.out}, but its sound check failed (above). Fix the sound and render again before delivering it.`);
+    }
   } catch (e) {
     if (encoder) encoder.abort();
     if (partial) rmSync(partial, { force: true }); // the previous good --out stays

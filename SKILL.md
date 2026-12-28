@@ -102,6 +102,7 @@ open-licence fonts in `lib/fonts/`.
 | Automatic checks | `node scripts/check.mjs <film> [--format 1x1]` (caption over drawing, caption in the app's covered zones on 9:16, palette, off-palette colours, empty frames, phone-size separation, frozen picture, black frames) |
 | Critic's folder | `node scripts/critic-pack.mjs <film> --refs <study pack ids> [--format 16x9,1x1] [--stills t,t]` then send `critic/prompt.md` to a fresh Opus subagent |
 | Music | `node scripts/music.mjs fit <film> --track a.mp3` · `node scripts/music.mjs previews <film> --tracks a.mp3,b.mp3,c.mp3` |
+| Sound check that can fail a film | `node scripts/check-sound.mjs <film.mp4>` (loudness, peak, voice over music, silences, effects; `render.mjs` runs it after every video, and a final that fails ends with an error) |
 | Sound checker | `node scripts/ears.mjs film <film>` (each effect: what is it taken for?) · `mix <film.mp4> --cuts 3.6,7.8` · `why` · `hits <film>` · `index <folder>` and `find "Fire+Crackle-Rain"` to pick recordings by sound (once: `bash scripts/setup-ears.sh`; `references/sound-check.md`) |
 | New effects on a rendered film | `node scripts/sfx-preview.mjs <film> --video <film.mp4> --out <new.mp4> [--from 20 --to 37]` (effects-only films; no new picture render; prints how loud each hit is) |
 | Voice with word timings | `node scripts/voice.mjs <film> --voice-id <id>` (Fish Audio S3 Pro; `--service elevenlabs`, or `--align <recording> --local` to time a recording free on the Mac: once `bash scripts/setup-local-timings.sh`) |
