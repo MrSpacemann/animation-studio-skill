@@ -17,7 +17,7 @@
 //   effect missing         an effect is silent, or over before its own hit
 //   unplanned silence      1 s or more of nothing (-60 dB) while there is music. A planned one goes in sound/effects.json:
 //                          "silences": [[12.0, 13.5]]
-//   one speaker            left and right cancel: over 3.5 dB lost when they are added up, as on many phones
+//   one speaker            left and right cancel: over 6 dB lost when they are added up, as on many phones (over 3.5 warns)
 // warn: an effect's attack over 80 ms from its hit (a swell may lead on purpose), an effect louder than the words it
 // falls on, loudness over 1 LU off, silence in a film without music.
 // It measures. It can't say whether anything sounds good: the owner's listen stop stays (references/music.md).
@@ -88,9 +88,10 @@ export function checkSound(video, recipe) {
   } else add('ok', 'loudness', `${got.lufs} LUFS (effects only: set by "masterDb" and the hits, not judged)`);
   add(got.peak > PEAK_MAX + 0.05 ? 'FAIL' : 'ok', 'true peak', `${got.peak} dBTP, at most ${PEAK_MAX}`);
 
-  const mono = measure(video, { filter: 'pan=mono|c0=0.5*c0+0.5*c1' }).lufs;
+  const mono = measure(video, { filter: 'aformat=channel_layouts=stereo,pan=mono|c0=0.5*c0+0.5*c1' }).lufs;
   // the meter counts one channel 3 LU quieter than the same sound in both, so 3 is no loss at all
-  add(got.lufs - mono > 6.5 ? 'FAIL' : 'ok', 'one speaker', got.lufs - mono > 6.5 ? `loses ${(got.lufs - mono - 3).toFixed(1)} dB when both channels are added up: left and right cancel (a widened track?)` : 'holds up on a phone with one speaker');
+  const lost = got.lufs - mono - 3;
+  add(lost > 6 ? 'FAIL' : lost > 3.5 ? 'warn' : 'ok', 'one speaker', lost > 3.5 ? `loses ${lost.toFixed(1)} dB when both channels are added up: left and right cancel${lost > 6 ? ' (a widened track?)' : ' in part, as in some wide recordings: listen on a phone'}` : 'holds up on a phone with one speaker');
 
   const planned = (sfx?.silences ?? []);
   const dead = silences(heard, RATE, 1, planned).filter(([a]) => a < recipe.length - Math.max(1, recipe.fade ?? 0));

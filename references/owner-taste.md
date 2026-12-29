@@ -65,8 +65,8 @@ template around a small video.
   the owner's OK at the look stop.
 - Copy for someone who has never heard of the product: what is in it for them, no insider words.
 - Never a placeholder box, a "slot", or a note to self in a film. A scene that cannot be made yet is cut, and said so in chat.
-- Music: human-made, licensed, free (no subscriptions, no per-track purchases); never AI-generated music, never the
-  generic "corporate upbeat" stock sound. Sources: `references/music.md`.
+- Music: human-made, licensed, free (no subscriptions, no per-track purchases), never the generic
+  "corporate upbeat" stock sound. No AI-generated music today: our default (`references/upgrades.md`). Sources: `references/music.md`.
 
 ## Reactions to films made with this skill
 
@@ -80,6 +80,7 @@ template around a small video.
 | 16 Dec 2026 | Library of Alexandria, Stop 2 | "this 2d kinda suck. what styles do u think would be better", then "give other styles" twice | Looks were offered in three rounds of near neighbours before one landed (inventor's notebook) | Stop 2 options differ in kind (SKILL.md step 5) |
 | 18 Dec 2026 | Library of Alexandria, rough cut | "the video is not loading, idk if it my wifi or what but i can't see it" | A full-size 160 MB file doesn't load on a phone | A phone copy with every video sent (SKILL.md "Sending a video") |
 | 18 Dec 2026 | Library of Alexandria, sound | "give yourself some feedback", then "If you already see that you can do better, then please fix it" | Each self-review the owner asked for found real, fixable problems: the agent should have run it before sending | The self-review before every stop (SKILL.md "Sending a video") |
+| 29 Dec 2026 | Our sound advice, which said "recorded first, code last" after the Alexandria film | "just because it sucked on the last before we improved skill doesn't mean we aren't capable to do great in the future with better skill and models used"; "Make sure the skill is easily upgradable and/or benefit from better models or tools we get in the future" | One bad result had been written down as a rule. A result belongs to its version and its film | `references/upgrades.md`: one pick per job, how to test a challenger, a log |
 
 ## How to add to this file
 

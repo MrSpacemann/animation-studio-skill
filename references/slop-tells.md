@@ -74,7 +74,7 @@ colour fails: told nothing, it moved from navy to teal, and only a measure of th
 - An ending that fades out instead of landing.
 
 **Sound**
-- "Corporate uplifting" stock music (ukulele, claps, bright piano); AI-generated music (the owner bans it).
+- "Corporate uplifting" stock music (ukulele, claps, bright piano); AI-generated music (not used today; `references/upgrades.md`).
 - A flat text-to-speech voice with no pauses (when a voice is used).
 
 ## What to do instead (the positive version)

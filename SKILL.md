@@ -73,6 +73,9 @@ Films of different kinds use different tools: a rule that names a story shape or
     the skill": the owner's reactions verbatim and dated, defaults the film still had); only the agent working with the
     owner moves them into the skill.
 
+**Better models and tools:** every tool here is today's pick, not a rule. `references/upgrades.md` has the current pick for each job,
+the one place it is set, and how a challenger is tested. Never write "we don't use X" from one bad result.
+
 ## Kits
 
 | Kit | Look | Reference | Start from |
@@ -105,6 +108,7 @@ open-licence fonts in `lib/fonts/`.
 | Sound check that can fail a film | `node scripts/check-sound.mjs <film.mp4>` (loudness, peak, voice over music, silences, effects; `render.mjs` runs it after every video, and a final that fails ends with an error) |
 | Sound checker | `node scripts/ears.mjs film <film>` (each effect: what is it taken for?) · `mix <film.mp4> --cuts 3.6,7.8` · `why` · `hits <film>` · `index <folder>` and `find "Fire+Crackle-Rain"` to pick recordings by sound (once: `bash scripts/setup-ears.sh`; `references/sound-check.md`) |
 | New effects on a rendered film | `node scripts/sfx-preview.mjs <film> --video <film.mp4> --out <new.mp4> [--from 20 --to 37]` (effects-only films; no new picture render; prints how loud each hit is) |
+| Is the new one better? | `node scripts/blind.mjs <now> <new> --out <folder>`: a sound, a voice line, a mix or a film as A and B, same loudness, answers apart (`references/upgrades.md`) |
 | Voice with word timings | `node scripts/voice.mjs <film> --voice-id <id>` (Fish Audio S3 Pro; `--service elevenlabs`, or `--align <recording> --local` to time a recording free on the Mac: once `bash scripts/setup-local-timings.sh`) |
 | Filmed 3D | `python3 styles/filmed/kit/render3d.py <film> --stills 4.5` · `--preview` (every frame, small) · `--final --minutes 9` (repeat until "left 0") · `--check` · `--encode out.mp4 --audio mix.wav` |
 | Measure against references | `node scripts/compare.mjs <film.mp4> --refs <pack or id>,<pack or id>` (same format and brightness as the film) |
@@ -157,5 +161,5 @@ renderer error: `references/render.md`.
 
 `recipes/launch.md` · `recipes/social.md` · `references/owner-taste.md` (reference films, a rejected trailer, the rules) ·
 `references/story.md` · `references/looks.md` · `references/motion.md` · `references/data.md` · `references/voice.md` ·
-`references/threejs-craft.md` · `references/slop-tells.md` · `references/music.md` · `references/sound-check.md` · `references/study.md` · `references/critic.md` · `references/render.md` ·
+`references/threejs-craft.md` · `references/slop-tells.md` · `references/music.md` · `references/sound-check.md` · `references/study.md` · `references/critic.md` · `references/render.md` · `references/upgrades.md` ·
 `styles/<kit>/STYLE.md` · `templates/film/` · `vendor/` (the beat finder and the study script) · `research/` (the dated research behind all of it).

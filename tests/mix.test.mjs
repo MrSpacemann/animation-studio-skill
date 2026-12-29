@@ -3,7 +3,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,6 +13,7 @@ import { effectChain, effectsBus, loadEffects, parseEffects } from '../scripts/l
 import { startEncoder } from '../scripts/lib/ffmpeg.mjs';
 
 const CHECK = fileURLToPath(new URL('../scripts/check-sound.mjs', import.meta.url));
+const BLIND = fileURLToPath(new URL('../scripts/blind.mjs', import.meta.url));
 const R = 16000;
 let dir, voice, loud, build, png;
 const ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a]);
@@ -151,4 +152,18 @@ test('check-sound.mjs as a command: exit 0 or 1, and a plain message without a r
   writeFileSync(recipeFor(f.out), JSON.stringify({ ...f.recipe, audio: build }));
   const bad = run(f.out); assert.equal(bad.status, 1); assert.match(bad.stdout, /FAIL {2}right sound/);
   assert.ok(existsSync(f.out)); assert.ok(measure(f.out).peak <= -2);
+});
+
+test('blind.mjs: same loudness, no names in the files, the answers apart, never into a used folder', () => {
+  const soft = join(dir, 'soft.wav'); ff('-i', loud, '-af', 'volume=-12dB', '-metadata', 'title=soft', soft);
+  const click = make('click.wav', 'exp(-60*t)*sin(2*PI*900*t)', 0.15), out = join(dir, 'blind');
+  const run = (...a) => spawnSync('node', [BLIND, ...a], { encoding: 'utf8' });
+  const r = run(loud, soft, click, '--out', out); assert.equal(r.status, 0, r.stderr);
+  assert.doesNotMatch(r.stdout, /loud|soft|click/);
+  const answers = JSON.parse(readFileSync(join(out, 'answers.json'), 'utf8'));
+  assert.deepEqual(Object.values(answers).sort(), [click, loud, soft].sort());
+  const at = (f) => measure(join(out, `${Object.keys(answers).find((k) => answers[k] === f)}.wav`)).lufs;
+  assert.ok(Math.abs(at(loud) - at(soft)) < 0.3, `${at(loud)} and ${at(soft)}`);
+  assert.match(run(loud, soft, '--out', out).stderr, /not empty/);
+  assert.match(run(loud).stderr, /usage/);
 });

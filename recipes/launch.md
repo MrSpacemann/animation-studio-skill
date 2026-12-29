@@ -13,7 +13,7 @@ screens and terminal runs are better filmed as screen recordings; a launch film 
 - A few words at a time: 2–4 per caption. A whole sentence on screen at once is too big.
 - Copy for someone who has never heard of the product or its ecosystem: what is in it for them, no insider terms.
 - Never a placeholder box or an internal note. A scene that cannot be made yet is cut, and the owner is told.
-- Music human-made, licensed and free, never AI-generated (`references/music.md`).
+- Music human-made, licensed and free (`references/music.md`).
 - Some audiences are never named on screen: the example trailer spoke to its real audience through a quiet signal
   they recognise (a daily stamp) instead of naming them. Ask the owner what must not be said.
 
