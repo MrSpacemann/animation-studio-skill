@@ -108,7 +108,7 @@ export function checkSound(video, recipe) {
       mix = buildMix({ audio: recipe.audio, audioFrom: recipe.audioFrom, voice: recipe.voice, voiceOffset: recipe.from, sfx, length: recipe.length, fade: recipe.fade, loudness: recipe.loudness });
       const diff = differences(heard, samples(mix.file, { rate: RATE }), RATE);
       add(diff.length ? 'FAIL' : 'ok', 'right sound', diff.length ? `the video does not have the sound its files make now, at ${diff.map(([a, b]) => at(a, b)).join(', ')}: a file changed after the render, or the track was replaced. Render again.` : 'the video has the sound its files make');
-      if (mix.report.voiceSilent) add('FAIL', 'voice', 'the voice file is silent');
+      if (mix.report.voiceSilent) add(whole, 'voice', 'the voice file is silent');
       const gaps = voiceClearance(mix);
       if (gaps.length) {
         const low = gaps.filter((g) => g.db < VOICE_OVER_MUSIC), worst = Math.min(...gaps.map((g) => g.db));
