@@ -227,7 +227,7 @@ async function main() {
       audioFrom: o.audioFrom, audioFade: o.fadeS, audioLength: count / fps, loudness: o.loudness, voice: o.voice, voiceOffset: first / fps,
       sfx: o.effects ? loadEffects(o.filmRoot, first / fps) : null });
     const recipe = o.audio || o.voice || o.effects ? { film: o.filmRoot, from: first / fps, length: count / fps, fade: o.fadeS, loudness: o.loudness,
-      audio: o.audio, audioFrom: o.audioFrom, voice: o.voice, effects: o.effects } : null;
+      audio: o.audio, audioFrom: o.audioFrom, voice: o.voice, effects: o.effects, part: first !== 0 || to !== info.duration } : null;
     const shutter = 0.5; // 180°: sub-frames spread over half a frame, like a film camera
     for (let i = 0; i < count; i++) {
       const t0 = (first + i) / fps;
@@ -254,8 +254,7 @@ async function main() {
     if (recipe) {
       const sound = checkSound(o.out, recipe);
       console.log(soundReport(sound));
-      const whole = first === 0 && to === info.duration;
-      if (!sound.ok && !o.draft && whole) throw new Error(`The video is at ${o.out}, but its sound check failed (above). Fix the sound and render again before delivering it.`);
+      if (!sound.ok && !o.draft && !recipe.part) throw new Error(`The video is at ${o.out}, but its sound check failed (above). Fix the sound and render again before delivering it.`);
     }
   } catch (e) {
     if (encoder) encoder.abort();

@@ -30,7 +30,7 @@ Licence pages (28 Nov research): Mixkit https://mixkit.co/license/ and https://m
 - **Uppbeat:** its free Basic License 1.3.1 excludes a "Solo Professional", meaning the only employee of their own business.
 - **YouTube Audio Library:** its tracks are for YouTube only.
 - **NC, ND or SA licences:** non-commercial can't be used for a launch post; no-derivatives forbids cutting the track into a film; ShareAlike would bind the film's licence to the track's.
-- **Any AI-music source:** Suno, Udio, ElevenLabs, AIVA, Soundraw, Boomy, Mubert, Beatoven, Soundful, Riffusion, MusicGen, Stable Audio, Loudly, or "AI generated", "AI made", "AI composed" or "made with AI" anywhere in the record.
+- **Any AI-music source,** today (`references/upgrades.md` says how that can change): Suno, Udio, ElevenLabs, AIVA, Soundraw, Boomy, Mubert, Beatoven, Soundful, Riffusion, MusicGen, Stable Audio, Loudly, or "AI generated", "AI made", "AI composed" or "made with AI" anywhere in the record.
 - **Any library not on the free list.**
 
 Not confirmed by the research: whether Mixkit, Thematic or the Free Music Archive exclude AI-made tracks (Mixkit doesn't say its music is human-made), and Pixabay's AI label is the uploader's own checkbox. So the shortlist also screens for AI-music signs (below), and the owner listens before picking.

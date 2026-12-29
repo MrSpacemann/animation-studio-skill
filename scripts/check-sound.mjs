@@ -74,17 +74,20 @@ export function checkSound(video, recipe) {
   const add = (lv, name, text) => rows.push({ level: lv, name, text });
   const done = () => ({ ok: !rows.some((r) => r.level === 'FAIL'), rows });
   const sfx = recipe.effects ? loadEffects(recipe.film, recipe.from) : null;
+  let plan = sfx; // the planned silences count for a render with --no-effects too
+  if (!plan) { try { plan = loadEffects(recipe.film, recipe.from); } catch { plan = null; } }
+  const whole = recipe.part ? 'warn' : 'FAIL'; // a part render can fall in a pause or a quiet intro
   const full = Boolean(recipe.audio || recipe.voice);
   if (!full && !sfx?.effects.length) { add('ok', 'sound', 'this film has no music, voice or effects'); return done(); }
 
   let heard;
   try { heard = samples(video, { rate: RATE }); } catch { heard = new Float32Array(0); }
   const got = heard.length ? measure(video) : { lufs: -Infinity, peak: -Infinity };
-  if (got.peak === -Infinity || got.peak < -60) { add('FAIL', 'no sound', 'the video is silent, and its recipe says it has a sound track'); return done(); }
+  if (got.peak === -Infinity || got.peak < -60) { add(whole, 'no sound', 'the video is silent, and its recipe says it has a sound track'); return done(); }
 
   if (full) {
     const off = got.lufs - recipe.loudness;
-    add(Math.abs(off) > 2.05 ? 'FAIL' : Math.abs(off) > 1.05 ? 'warn' : 'ok', 'loudness', `${got.lufs} LUFS, target ${recipe.loudness}${off < -1.05 ? ' (short loud hits hold it down: a steadier track, or a calmer effect, gets louder)' : ''}`);
+    add(Math.abs(off) > 2.05 ? whole : Math.abs(off) > 1.05 ? 'warn' : 'ok', 'loudness', `${got.lufs} LUFS, target ${recipe.loudness}${off < -1.05 ? ' (short loud hits hold it down: a steadier track, or a calmer effect, gets louder)' : ''}`);
   } else add('ok', 'loudness', `${got.lufs} LUFS (effects only: set by "masterDb" and the hits, not judged)`);
   add(got.peak > PEAK_MAX + 0.05 ? 'FAIL' : 'ok', 'true peak', `${got.peak} dBTP, at most ${PEAK_MAX}`);
 
@@ -93,7 +96,7 @@ export function checkSound(video, recipe) {
   const lost = got.lufs - mono - 3;
   add(lost > 6 ? 'FAIL' : lost > 3.5 ? 'warn' : 'ok', 'one speaker', lost > 3.5 ? `loses ${lost.toFixed(1)} dB when both channels are added up: left and right cancel${lost > 6 ? ' (a widened track?)' : ' in part, as in some wide recordings: listen on a phone'}` : 'holds up on a phone with one speaker');
 
-  const planned = (sfx?.silences ?? []);
+  const planned = (plan?.silences ?? []);
   const dead = silences(heard, RATE, 1, planned).filter(([a]) => a < recipe.length - Math.max(1, recipe.fade ?? 0));
   if (dead.length) add(recipe.audio ? 'FAIL' : 'warn', 'silence', `nothing at ${dead.map(([a, b]) => at(a, b)).join(', ')}: ${recipe.audio ? 'the track may be too short; or list it under "silences" in sound/effects.json' : 'a quiet room tone keeps it from sounding broken'}`);
   else add('ok', 'silence', 'no unplanned silence of 1 s or more');

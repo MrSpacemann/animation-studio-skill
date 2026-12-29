@@ -14,6 +14,7 @@ import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { measure } from './lib/mix.mjs';
 
+const STEREO = 'aformat=channel_layouts=stereo'; // a mono take and a stereo one are only comparable as the same thing
 const fail = (m) => { console.error(m); process.exit(1); };
 let values, positionals;
 try { ({ values, positionals } = parseArgs({ allowPositionals: true, options: { out: { type: 'string' } } })); } catch (e) { fail(e.message); }
@@ -25,10 +26,10 @@ if (existsSync(out) && readdirSync(out).length) fail(`${out} is not empty: give 
 
 try {
   const probe = (f, entries) => execFileSync('ffprobe', ['-v', 'error', '-show_entries', entries, '-of', 'csv=p=0', f], { encoding: 'utf8' });
-  const takes = files.map((file) => ({ file, film: /video/.test(probe(file, 'stream=codec_type')) && /\.(mp4|mov|m4v|webm)$/i.test(file), lufs: measure(file).lufs }));
+  const takes = files.map((file) => ({ file, film: /video/.test(probe(file, 'stream=codec_type')) && /\.(mp4|mov|m4v|webm)$/i.test(file), lufs: measure(file, { filter: STEREO }).lufs }));
   for (const t of takes) if (t.lufs === -Infinity) {
     // the loudness meter needs 0.4 s: a shorter click is measured on a padded copy
-    t.lufs = measure(t.file, { filter: 'apad=pad_dur=0.5' }).lufs;
+    t.lufs = measure(t.file, { filter: `${STEREO},apad=pad_dur=0.5` }).lufs;
     if (t.lufs === -Infinity) fail(`${t.file} is silent`);
   }
   const target = Math.min(...takes.map((t) => t.lufs));
@@ -38,7 +39,7 @@ try {
   takes.forEach((t, i) => {
     const letter = String.fromCharCode(65 + i), name = `${letter}.${t.film ? 'mp4' : 'wav'}`;
     // no tags: a file's own title would give the answer away
-    execFileSync('ffmpeg', ['-v', 'error', '-nostdin', '-i', t.file, '-map_metadata', '-1', '-map_chapters', '-1', '-af', `volume=${(target - t.lufs).toFixed(2)}dB`,
+    execFileSync('ffmpeg', ['-v', 'error', '-nostdin', '-i', t.file, '-map_metadata', '-1', '-map_chapters', '-1', '-af', `${STEREO},volume=${(target - t.lufs).toFixed(2)}dB`,
       ...(t.film ? ['-map', '0:v:0', '-map', '0:a:0', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '320k'] : ['-map', '0:a:0', '-c:a', 'pcm_s16le', '-ar', '48000']), join(out, name)]);
     answers[letter] = t.file;
     console.log(join(out, name));

@@ -164,6 +164,10 @@ test('blind.mjs: same loudness, no names in the files, the answers apart, never 
   assert.deepEqual(Object.values(answers).sort(), [click, loud, soft].sort());
   const at = (f) => measure(join(out, `${Object.keys(answers).find((k) => answers[k] === f)}.wav`)).lufs;
   assert.ok(Math.abs(at(loud) - at(soft)) < 0.3, `${at(loud)} and ${at(soft)}`);
+  const wide = join(dir, 'wide.wav'), two = join(dir, 'blind2'); ff('-i', loud, '-af', 'pan=stereo|c0=c0|c1=c0', wide);
+  assert.equal(run(loud, wide, '--out', two).status, 0);
+  const both = ['A', 'B'].map((x) => level(samples(join(two, `${x}.wav`)), R, 1, 9));
+  assert.ok(Math.abs(both[0] - both[1]) < 0.3, `mono and stereo: ${both}`);
   assert.match(run(loud, soft, '--out', out).stderr, /not empty/);
   assert.match(run(loud).stderr, /usage/);
 });
